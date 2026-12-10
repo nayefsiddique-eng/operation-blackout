@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OPERATION BLACKOUT | University Breach Investigation — Cyber Elites Club</title>
+  <meta name="description" content="Operation Blackout: University Breach Investigation organised by the Cyber Elites Club of Nawab Shah Alam Khan College of Engineering and Technology (NSAKCET).">
+  <meta name="theme-color" content="#080808">
+  <link rel="icon" type="image/png" href="/assets/nsakcet-emblem.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="tactical-shell">
+    <div class="tactical-frame" aria-hidden="true">
+      <span class="corner-bracket tr"></span>
+      <span class="corner-bracket bl"></span>
+    </div>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-lockup">
+          <img
+            src="/assets/nsakcet-emblem.webp"
+            alt="Nawab Shah Alam Khan College of Engineering and Technology Emblem"
+            class="brand-emblem"
+            width="42"
+            height="42"
+          >
+          <div class="brand-text">
+            <span class="brand-club">Cyber Elites Club // NSAKCET</span>
+            <span class="brand-inst">Nawab Shah Alam Khan College of Engineering &amp; Technology</span>
+          </div>
+        </div>
+        <span class="case-badge">CASE FILE 001</span>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <!-- 1. LANDING VIEW -->
+      <section id="view-landing" aria-labelledby="landing-title">
+        <div class="hero-grid">
+          <div class="hero-left">
+            <div class="reticle-row">
+              <svg class="reticle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <circle cx="12" cy="12" r="7"></circle>
+                <line x1="12" y1="2" x2="12" y2="6"></line>
+                <line x1="12" y1="18" x2="12" y2="22"></line>
+                <line x1="2" y1="12" x2="6" y2="12"></line>
+                <line x1="18" y1="12" x2="22" y2="12"></line>
+              </svg>
+              <span class="kicker">Incident Response Assessment</span>
+            </div>
+
+            <h1 id="landing-title" class="hero-title">
+              <span class="word-op">OPERATION</span>
+              <span class="word-blackout">BLACKOUT</span>
+            </h1>
+
+            <div class="hero-divider" aria-hidden="true"></div>
+            <p class="hero-subtitle">University <span class="gold">Breach</span> Investigation</p>
+
+            <div class="briefing-card">
+              <p class="briefing-label">CLASSIFIED BRIEFING // CASE FILE 001</p>
+              <p class="briefing-copy">
+                A simulated security breach has compromised the university's digital infrastructure.
+                Your mission is to demonstrate your cybersecurity knowledge, analytical capabilities,
+                and understanding of digital threats. Every decision matters. Investigate carefully,
+                assess the evidence, and submit your findings.
+              </p>
+              <p class="briefing-note">
+                Educational Simulation Notice: This breach scenario is entirely fictional and conducted
+                as part of an educational cybersecurity event organised by the Cyber Elites Club, NSAKCET.
+              </p>
+            </div>
+
+            <div class="meta-strip">
+              <div class="meta-item">
+                <span class="meta-key">Case Files</span>
+                <span class="meta-val">15 Questions</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-key">Format</span>
+                <span class="meta-val">Single-Choice</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-key">Time Limit</span>
+                <span class="meta-val">Untimed</span>
+              </div>
+              <div class="meta-item">
+                <span class="meta-key">Evaluation</span>
+                <span class="meta-val">Cyber Elites</span>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <button type="button" id="btn-start-investigation" class="btn btn-primary">
+                INITIATE INVESTIGATION
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="mask-stage">
+              <img
+                src="/assets/mask-hero.webp"
+                alt="Operation Blackout metallic geometric mask"
+                class="mask-img"
+                width="368"
+                height="500"
+                fetchpriority="high"
+              >
+              <div class="mask-caption">
+                <span>NSAKCET // CYBER ELITES</span>
+                <span>AUTH: VERIFIED</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PARTICIPANT REGISTRATION VIEW -->
+      <section id="view-register" class="dossier-panel hidden" aria-labelledby="register-title">
+        <p class="panel-eyebrow">CLEARANCE VERIFICATION // STEP 01</p>
+        <h2 id="register-title" class="panel-title">Investigator Registration</h2>
+        <p class="panel-subtitle">
+          Enter your official academic details before accessing the 15-question breach investigation.
+        </p>
+
+        <form id="registration-form" novalidate>
+          <div class="form-grid">
+            <div class="form-field full">
+              <label class="form-label" for="reg-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
+              <input
+                id="reg-name"
+                name="fullName"
+                type="text"
+                class="form-input"
+                autocomplete="name"
+                required
+                minlength="2"
+                maxlength="100"
+                placeholder="e.g. Ayesha Siddiqui"
+              >
+              <span id="err-name" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="reg-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
+              <input
+                id="reg-roll"
+                name="rollNumber"
+                type="text"
+                class="form-input"
+                required
+                minlength="2"
+                maxlength="40"
+                placeholder="e.g. 1604-22-733-001"
+              >
+              <span id="err-roll" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="reg-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
+              <input
+                id="reg-branch"
+                name="branch"
+                type="text"
+                class="form-input"
+                list="branch-suggestions"
+                required
+                minlength="2"
+                maxlength="60"
+                placeholder="e.g. CSE, IT, CSM, ECE"
+              >
+              <datalist id="branch-suggestions">
+                <option value="CSE">
+                <option value="CSE (AI &amp; ML)">
+                <option value="CSE (Cyber Security)">
+                <option value="CSE (Data Science)">
+                <option value="IT">
+                <option value="ECE">
+                <option value="EEE">
+                <option value="MECH">
+                <option value="CIVIL">
+              </datalist>
+              <span id="err-branch" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-field full">
+              <label class="form-label" for="reg-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
+              <select id="reg-year" name="year" class="form-select" required>
+                <option value="">Select Year of Study</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+                <option value="Other">Other</option>
+              </select>
+              <span id="err-year" class="field-error" role="alert"></span>
+            </div>
+          </div>
+
+          <div class="privacy-box">
+            <strong>Privacy Notice:</strong> Your name, roll number, branch, year of study, and assessment
+            responses will be stored securely and shared with authorised Cyber Elites Club event organisers
+            at NSAKCET solely for Operation Blackout evaluation.
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="btn-back-landing" class="btn btn-ghost">Back to Briefing</button>
+            <button type="submit" id="btn-begin-quiz" class="btn btn-primary">BEGIN INVESTIGATION</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 3. ASSESSMENT VIEW -->
+      <section id="view-quiz" class="hidden" aria-labelledby="quiz-q-label">
+        <div class="quiz-layout">
+          <div class="quiz-main">
+            <div class="quiz-topbar">
+              <span id="quiz-q-label" class="panel-eyebrow">CASE FILE // QUESTION 01</span>
+              <span id="evidence-badge" class="evidence-badge">AWAITING FINDING</span>
+            </div>
+
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0" aria-label="Investigation progress">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div class="progress-stats">
+              <span id="progress-text">INVESTIGATION PROGRESS: 0 / 15 ANSWERED</span>
+              <span id="remaining-text">15 REMAINING</span>
+            </div>
+
+            <h2 id="question-text" class="question-heading">Loading case file...</h2>
+            <span class="finding-label">SELECT YOUR FINDING</span>
+
+            <fieldset class="options-list" id="options-fieldset">
+              <legend class="sr-only">Answer choices</legend>
+            </fieldset>
+
+            <div class="quiz-nav-actions">
+              <button type="button" id="btn-prev-q" class="btn btn-secondary">Previous</button>
+              <button type="button" id="btn-next-q" class="btn btn-primary">Next</button>
+            </div>
+          </div>
+
+          <aside class="quiz-sidebar" aria-label="Question navigation panel">
+            <h3 class="sidebar-title">Case File Index</h3>
+            <div id="question-grid" class="q-grid"></div>
+            <div class="sidebar-legend">
+              <span>Gold Border: Current Question</span>
+              <span>Crimson Fill: Evidence Recorded</span>
+            </div>
+            <button type="button" id="btn-open-review" class="btn btn-secondary" style="width:100%;">
+              REVIEW FINDINGS
+            </button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 4. REVIEW & CONFIRM VIEW -->
+      <section id="view-review" class="dossier-panel hidden" aria-labelledby="review-title">
+        <p class="panel-eyebrow">FINAL VERIFICATION // PRE-SUBMISSION</p>
+        <h2 id="review-title" class="panel-title">Review Findings</h2>
+        <p id="review-summary" class="panel-subtitle"></p>
+
+        <div id="review-warning" class="alert-banner alert-warning hidden" role="status"></div>
+
+        <div id="review-list" class="review-list"></div>
+
+        <label class="confirm-check">
+          <input type="checkbox" id="confirm-final-checkbox">
+          <span>
+            I confirm that all 15 findings above are final and ready for official evaluation by the
+            Cyber Elites Club investigation team.
+          </span>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" id="btn-back-quiz" class="btn btn-secondary">Return to Questions</button>
+          <button type="button" id="btn-submit-final" class="btn btn-primary" disabled>
+            SUBMIT INVESTIGATION
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. SUCCESS VIEW -->
+      <section id="view-success" class="dossier-panel hidden" aria-labelledby="success-title">
+        <p class="panel-eyebrow">TRANSMISSION CONFIRMED</p>
+        <h2 id="success-title" class="panel-title">INVESTIGATION COMPLETE</h2>
+        <p class="panel-subtitle">
+          Your findings have been successfully recorded. Your assessment has been submitted to the
+          Cyber Elites investigation team for evaluation.
+        </p>
+
+        <div class="ref-box" id="success-ref-id">REFERENCE ID: OB-XXXXXXXX</div>
+        <p class="briefing-note" id="success-meta"></p>
+        <p style="margin-top:20px;color:var(--ivory);">
+          Thank you for participating in Operation Blackout.
+        </p>
+      </section>
+
+      <!-- 6. ERROR / SAFE RETRY VIEW -->
+      <section id="view-error" class="dossier-panel hidden" aria-labelledby="error-title">
+        <p class="panel-eyebrow">TRANSMISSION INTERRUPTED</p>
+        <h2 id="error-title" class="panel-title">Submission Failed</h2>
+        <div id="error-message" class="alert-banner alert-error" role="alert"></div>
+        <p class="panel-subtitle">
+          Your selected answers are safely preserved in this browser. You can retry submission
+          without creating duplicate records.
+        </p>
+        <div class="form-actions">
+          <button type="button" id="btn-error-review" class="btn btn-secondary">Return to Review</button>
+          <button type="button" id="btn-error-retry" class="btn btn-primary">RETRY SUBMISSION</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      OPERATION BLACKOUT // CYBER ELITES CLUB &bull; NSAKCET &bull; EDUCATIONAL CYBERSECURITY SIMULATION
+    </footer>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

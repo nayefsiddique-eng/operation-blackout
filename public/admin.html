@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organiser Command | OPERATION BLACKOUT</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#080808">
+  <link rel="icon" type="image/png" href="/assets/nsakcet-emblem.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="tactical-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-lockup">
+          <img src="/assets/nsakcet-emblem.webp" alt="NSAKCET Emblem" class="brand-emblem" width="42" height="42">
+          <div class="brand-text">
+            <span class="brand-club">Cyber Elites Club // Organiser Portal</span>
+            <span class="brand-inst">Operation Blackout Evaluation Console</span>
+          </div>
+        </div>
+        <div class="admin-header-actions">
+          <a href="/" class="btn btn-ghost">Public Site</a>
+          <button type="button" id="btn-logout" class="btn btn-secondary hidden">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Login Panel -->
+      <section id="admin-login-view" class="dossier-panel" aria-labelledby="admin-login-title">
+        <p class="panel-eyebrow">RESTRICTED ACCESS // ORGANISER AUTHENTICATION</p>
+        <h1 id="admin-login-title" class="panel-title">Command Center Login</h1>
+        <p class="panel-subtitle">
+          Authorised Cyber Elites Club organisers only. Enter the event organiser password to view
+          participant evaluations and export records.
+        </p>
+
+        <div id="login-error" class="alert-banner alert-error hidden" role="alert"></div>
+
+        <form id="admin-login-form" novalidate>
+          <div class="form-field">
+            <label class="form-label" for="admin-password">Organiser Password</label>
+            <input id="admin-password" type="password" class="form-input" required autocomplete="current-password" placeholder="Enter organiser password">
+          </div>
+          <div class="form-actions" style="margin-top:20px;">
+            <button type="submit" id="btn-login" class="btn btn-primary">AUTHENTICATE</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Dashboard Panel -->
+      <section id="admin-dashboard-view" class="hidden" aria-labelledby="dash-title">
+        <div class="dash-header">
+          <div>
+            <p class="panel-eyebrow">CYBER ELITES EVALUATION CONSOLE</p>
+            <h1 id="dash-title" class="panel-title">Operation Blackout Submissions</h1>
+          </div>
+          <div class="dash-actions">
+            <button type="button" id="btn-refresh" class="btn btn-secondary">Refresh</button>
+            <button type="button" id="btn-export-csv" class="btn btn-primary">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="stats-grid" class="stats-grid"></div>
+
+        <div class="toolbar">
+          <div class="form-field toolbar-search">
+            <label class="sr-only" for="search-input">Search participants</label>
+            <input id="search-input" type="search" class="form-input" placeholder="Search by name, roll number, branch, or reference ID...">
+          </div>
+          <div class="form-field toolbar-sort">
+            <label class="sr-only" for="sort-select">Sort submissions</label>
+            <select id="sort-select" class="form-select">
+              <option value="newest">Sort: Newest First</option>
+              <option value="score-desc">Sort: Highest Score</option>
+              <option value="score-asc">Sort: Lowest Score</option>
+              <option value="roll-asc">Sort: Roll Number (A-Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ref ID</th>
+                <th>Participant</th>
+                <th>Roll Number</th>
+                <th>Branch / Year</th>
+                <th>Score</th>
+                <th>Submitted</th>
+                <th>Email Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="submissions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Inspection Modal -->
+      <dialog id="inspect-dialog" class="inspect-dialog" aria-labelledby="inspect-title">
+        <div class="dialog-header">
+          <div>
+            <p class="panel-eyebrow" id="inspect-ref">OB-XXXXXXXX</p>
+            <h2 id="inspect-title" class="panel-title" style="font-size:1.8rem;margin:0;">Submission Dossier</h2>
+          </div>
+          <button type="button" id="btn-close-dialog" class="btn btn-secondary">Close</button>
+        </div>
+        <div id="inspect-body" class="dialog-body"></div>
+      </dialog>
+    </main>
+  </div>
+
+  <script src="/admin.js" type="module"></script>
+</body>
+</html>
