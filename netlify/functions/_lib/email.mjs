@@ -217,6 +217,12 @@ export async function sendSubmissionEmail(record) {
       };
     } catch (err) {
       lastError = err?.message || "Unknown email transport error";
+      console.error("[OPERATION BLACKOUT EMAIL ERROR]", {
+        provider,
+        attempt,
+        referenceId: record.referenceId,
+        error: lastError,
+      });
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 250 * attempt));
       }

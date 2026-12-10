@@ -100,6 +100,39 @@ export default async function handler(request) {
     }
 
     const action = sanitizeText(body?.action, 32);
+
+    if (action === "recover-pending") {
+      const submissions = await listSubmissions();
+      const pending = submissions.filter((s) => s.emailStatus !== "accepted");
+      let recovered = 0;
+      let failed = 0;
+      const results = [];
+
+      for (const record of pending) {
+        const emailResult = await sendSubmissionEmail(record);
+        await updateSubmission(record.referenceId, {
+          ...emailResult,
+          emailAttempts: (record.emailAttempts || 0) + 1,
+          lastEmailAttemptAt: new Date().toISOString(),
+        });
+        if (emailResult.emailStatus === "accepted") recovered += 1;
+        else failed += 1;
+        results.push({
+          referenceId: record.referenceId,
+          emailStatus: emailResult.emailStatus,
+          emailError: emailResult.emailError,
+        });
+      }
+
+      return jsonResponse({
+        ok: failed === 0,
+        totalPending: pending.length,
+        recovered,
+        failed,
+        results,
+      });
+    }
+
     const referenceId = sanitizeText(body?.referenceId, 32);
     if (!referenceId) {
       return jsonResponse({ error: "referenceId is required" }, 400);
@@ -109,6 +142,13 @@ export default async function handler(request) {
       const record = await getSubmission(referenceId);
       if (!record) {
         return jsonResponse({ error: "Submission not found" }, 404);
+      }
+      if (record.emailStatus === "accepted") {
+        return jsonResponse({
+          ok: true,
+          alreadyAccepted: true,
+          submission: record,
+        });
       }
       const emailResult = await sendSubmissionEmail(record);
       const updated = await updateSubmission(referenceId, {

@@ -149,6 +149,14 @@ export default async function handler(request) {
 
   // Dispatch automated email notification to cyberelites.nsakcet@gmail.com
   const emailResult = await sendSubmissionEmail(savedRecord);
+  if (emailResult.emailStatus !== "accepted") {
+    console.warn("[OPERATION BLACKOUT EMAIL NOT SENT]", {
+      referenceId,
+      emailStatus: emailResult.emailStatus,
+      emailProvider: emailResult.emailProvider,
+      emailError: emailResult.emailError,
+    });
+  }
   await updateSubmission(referenceId, {
     ...emailResult,
     lastEmailAttemptAt: new Date().toISOString(),
