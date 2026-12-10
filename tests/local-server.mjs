@@ -12,6 +12,9 @@ import submitHandler from "../netlify/functions/submit.mjs";
 import adminAuthHandler from "../netlify/functions/admin-auth.mjs";
 import adminSubmissionsHandler from "../netlify/functions/admin-submissions.mjs";
 import healthHandler from "../netlify/functions/health.mjs";
+import teamAvailabilityHandler from "../netlify/functions/team-availability.mjs";
+import registerTeamHandler from "../netlify/functions/register-team.mjs";
+import adminTeamsHandler from "../netlify/functions/admin-teams.mjs";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -30,6 +33,9 @@ const ROUTES = {
   "/api/admin/auth": adminAuthHandler,
   "/api/admin/submissions": adminSubmissionsHandler,
   "/api/health": healthHandler,
+  "/api/team-availability": teamAvailabilityHandler,
+  "/api/register-team": registerTeamHandler,
+  "/api/admin/teams": adminTeamsHandler,
 };
 
 const port = Number(process.env.PORT || 8888);

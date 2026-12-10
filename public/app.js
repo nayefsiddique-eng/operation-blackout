@@ -1,4 +1,5 @@
 const STORAGE_KEY = "ob_assessment_state_v1";
+const TEAM_LOCK_KEY = "ob_team_registered_v1";
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
 const state = {
@@ -6,6 +7,7 @@ const state = {
   questions: [],
   totalQuestions: 15,
   currentIndex: 0,
+  registeredTeam: null,
   participant: {
     fullName: "",
     rollNumber: "",
@@ -14,7 +16,9 @@ const state = {
   },
   answers: Array(15).fill(null),
   idempotencyKey: generateIdempotencyKey(),
+  teamIdempotencyKey: generateIdempotencyKey(),
   submitting: false,
+  registeringTeam: false,
 };
 
 function generateIdempotencyKey() {
@@ -27,6 +31,7 @@ function generateIdempotencyKey() {
 const views = {
   landing: document.getElementById("view-landing"),
   register: document.getElementById("view-register"),
+  teamSuccess: document.getElementById("view-team-success"),
   quiz: document.getElementById("view-quiz"),
   review: document.getElementById("view-review"),
   success: document.getElementById("view-success"),
@@ -36,6 +41,7 @@ const views = {
 function showView(name) {
   state.view = name;
   Object.entries(views).forEach(([key, el]) => {
+    if (!el) return;
     if (key === name) {
       el.classList.remove("hidden");
     } else {
@@ -66,10 +72,26 @@ function saveState() {
 
 function loadSavedState() {
   try {
+    const teamRaw = localStorage.getItem(TEAM_LOCK_KEY);
+    if (teamRaw) {
+      const parsedTeam = JSON.parse(teamRaw);
+      if (parsedTeam?.registrationId && Array.isArray(parsedTeam.members) && parsedTeam.members.length === 3) {
+        state.registeredTeam = parsedTeam;
+        state.participant = {
+          fullName: `${parsedTeam.teamName} - ${parsedTeam.members[0].fullName}`,
+          rollNumber: parsedTeam.members[0].rollNumber,
+          branch: parsedTeam.members[0].branch,
+          year: parsedTeam.members[0].year,
+        };
+      }
+    }
+
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (saved.participant) state.participant = { ...state.participant, ...saved.participant };
+    if (saved.participant && saved.participant.fullName) {
+      state.participant = { ...state.participant, ...saved.participant };
+    }
     if (Array.isArray(saved.answers) && saved.answers.length === 15) {
       state.answers = saved.answers.map((v) =>
         Number.isInteger(v) && v >= 0 && v <= 3 ? v : null
@@ -81,7 +103,7 @@ function loadSavedState() {
     if (typeof saved.idempotencyKey === "string" && saved.idempotencyKey.length >= 8) {
       state.idempotencyKey = saved.idempotencyKey;
     }
-    if (saved.view && ["landing", "register", "quiz", "review"].includes(saved.view)) {
+    if (saved.view && ["landing", "register", "teamSuccess", "quiz", "review"].includes(saved.view)) {
       state.view = saved.view;
     }
   } catch {
@@ -89,7 +111,7 @@ function loadSavedState() {
   }
 }
 
-function clearSavedState() {
+function clearSavedQuizState() {
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -105,54 +127,179 @@ async function fetchQuestions() {
   state.totalQuestions = data.totalQuestions || state.questions.length;
 }
 
-function populateRegistrationForm() {
-  document.getElementById("reg-name").value = state.participant.fullName || "";
-  document.getElementById("reg-roll").value = state.participant.rollNumber || "";
-  document.getElementById("reg-branch").value = state.participant.branch || "";
-  document.getElementById("reg-year").value = state.participant.year || "";
+function openTeamRegistrationView() {
+  if (state.registeredTeam) {
+    renderTeamSuccess(state.registeredTeam);
+    showView("teamSuccess");
+    return;
+  }
+  showView("register");
 }
 
-function validateRegistration() {
-  const fullName = document.getElementById("reg-name").value.trim();
-  const rollNumber = document.getElementById("reg-roll").value.trim();
-  const branch = document.getElementById("reg-branch").value.trim();
-  const year = document.getElementById("reg-year").value.trim();
+function renderTeamSuccess(team) {
+  document.getElementById(
+    "team-success-reg-id"
+  ).textContent = `REGISTRATION ID: ${team.registrationId}`;
+  const summary = document.getElementById("team-success-summary");
+  summary.innerHTML = "";
 
-  const errors = {
-    name: "",
-    roll: "",
-    branch: "",
-    year: "",
-  };
+  const label = document.createElement("p");
+  label.className = "briefing-label";
+  label.textContent = `TEAM: ${team.teamName} // STATUS: REGISTERED`;
+  summary.appendChild(label);
 
-  if (fullName.length < 2) {
-    errors.name = "Please enter your full name (at least 2 characters).";
-  } else if (!/^[a-zA-Z0-9 .,'-]{2,100}$/.test(fullName)) {
-    errors.name = "Name contains unsupported characters.";
+  (team.members || []).forEach((m, idx) => {
+    const p = document.createElement("p");
+    p.className = "briefing-copy";
+    p.style.marginBottom = "6px";
+    p.textContent = `Member ${idx + 1}: ${m.fullName} (${m.rollNumber}) — ${m.branch}, ${m.year}`;
+    summary.appendChild(p);
+  });
+}
+
+async function checkTeamAvailability() {
+  const input = document.getElementById("reg-team-name");
+  const statusEl = document.getElementById("team-availability-status");
+  const errEl = document.getElementById("err-team-name");
+  const teamName = input.value.trim();
+
+  errEl.textContent = "";
+  statusEl.className = "field-status";
+
+  if (teamName.length < 2) {
+    statusEl.textContent = "";
+    return;
   }
 
-  if (rollNumber.length < 2 || !/^[a-zA-Z0-9/_-]{2,40}$/.test(rollNumber)) {
-    errors.roll = "Enter a valid roll number (letters, numbers, hyphens, or slashes).";
+  statusEl.textContent = "Checking availability...";
+  try {
+    const res = await fetch(
+      `/api/team-availability?teamName=${encodeURIComponent(teamName)}`,
+      { cache: "no-store" }
+    );
+    const data = await res.json();
+    if (data.available) {
+      statusEl.textContent = "Team name is available.";
+      statusEl.classList.add("available");
+    } else {
+      statusEl.textContent =
+        data.message ||
+        "This team name has already been registered. Duplicate team names are not permitted.";
+      statusEl.classList.add("unavailable");
+    }
+  } catch {
+    statusEl.textContent = "";
+  }
+}
+
+function readTeamForm() {
+  const teamName = document.getElementById("reg-team-name").value.trim();
+  const members = [1, 2, 3].map((n) => ({
+    fullName: document.getElementById(`m${n}-name`).value.trim(),
+    rollNumber: document.getElementById(`m${n}-roll`).value.trim(),
+    branch: document.getElementById(`m${n}-branch`).value.trim(),
+    year: document.getElementById(`m${n}-year`).value.trim(),
+  }));
+  return { teamName, members };
+}
+
+function validateTeamClient({ teamName, members }) {
+  const errBox = document.getElementById("team-reg-error");
+  const errTeamName = document.getElementById("err-team-name");
+  errBox.classList.add("hidden");
+  errBox.textContent = "";
+  errTeamName.textContent = "";
+
+  if (teamName.length < 2) {
+    errTeamName.textContent = "Please enter a valid unique Team Name (at least 2 characters).";
+    return false;
   }
 
-  if (branch.length < 2) {
-    errors.branch = "Please enter your branch or department.";
+  for (let i = 0; i < 3; i += 1) {
+    const m = members[i];
+    if (!m.fullName || !m.rollNumber || !m.branch || !m.year) {
+      errBox.textContent = "Please provide the details of all three team members.";
+      errBox.classList.remove("hidden");
+      return false;
+    }
+    if (m.fullName.length < 2 || m.rollNumber.length < 2 || m.branch.length < 2) {
+      errBox.textContent = "Please provide the details of all three team members.";
+      errBox.classList.remove("hidden");
+      return false;
+    }
   }
 
-  if (!year) {
-    errors.year = "Please select your year of study.";
+  const rolls = members.map((m) => m.rollNumber.toUpperCase().replace(/\s+/g, ""));
+  if (new Set(rolls).size !== 3) {
+    errBox.textContent =
+      "Duplicate participant within the same team. All three members must be distinct.";
+    errBox.classList.remove("hidden");
+    return false;
   }
 
-  document.getElementById("err-name").textContent = errors.name;
-  document.getElementById("err-roll").textContent = errors.roll;
-  document.getElementById("err-branch").textContent = errors.branch;
-  document.getElementById("err-year").textContent = errors.year;
-
-  const hasError = Object.values(errors).some(Boolean);
-  if (hasError) return false;
-
-  state.participant = { fullName, rollNumber, branch, year };
   return true;
+}
+
+async function handleTeamSubmit(e) {
+  e.preventDefault();
+  if (state.registeringTeam || state.registeredTeam) return;
+
+  const payload = readTeamForm();
+  if (!validateTeamClient(payload)) return;
+
+  const submitBtn = document.getElementById("btn-register-team");
+  const errBox = document.getElementById("team-reg-error");
+  state.registeringTeam = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "REGISTERING TEAM...";
+
+  try {
+    const res = await fetch("/api/register-team", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        idempotencyKey: state.teamIdempotencyKey,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      errBox.textContent =
+        data.error || "Team registration failed. Please check your details and try again.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+
+    const registeredTeam = {
+      registrationId: data.registrationId,
+      teamName: data.teamName,
+      registeredAt: data.registeredAt,
+      members: payload.members,
+    };
+    state.registeredTeam = registeredTeam;
+    state.participant = {
+      fullName: `${registeredTeam.teamName} - ${payload.members[0].fullName}`,
+      rollNumber: payload.members[0].rollNumber,
+      branch: payload.members[0].branch,
+      year: payload.members[0].year,
+    };
+
+    try {
+      localStorage.setItem(TEAM_LOCK_KEY, JSON.stringify(registeredTeam));
+    } catch {
+      // Ignore
+    }
+
+    renderTeamSuccess(registeredTeam);
+    showView("teamSuccess");
+  } catch {
+    errBox.textContent = "Network error while registering team. Please try again.";
+    errBox.classList.remove("hidden");
+  } finally {
+    state.registeringTeam = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = "SUBMIT TEAM REGISTRATION";
+  }
 }
 
 function renderQuiz() {
@@ -228,7 +375,6 @@ function renderQuiz() {
   nextBtn.textContent =
     state.currentIndex === state.totalQuestions - 1 ? "Review Findings" : "Next";
 
-  // Render 15-tile question map
   const grid = document.getElementById("question-grid");
   grid.innerHTML = "";
   for (let i = 0; i < state.totalQuestions; i += 1) {
@@ -254,7 +400,7 @@ function renderReview() {
 
   document.getElementById(
     "review-summary"
-  ).textContent = `Investigator: ${state.participant.fullName} (${state.participant.rollNumber}) — ${answeredCount} of ${state.totalQuestions} case files answered.`;
+  ).textContent = `Team/Investigator: ${state.participant.fullName} (${state.participant.rollNumber}) — ${answeredCount} of ${state.totalQuestions} case files answered.`;
 
   const warningEl = document.getElementById("review-warning");
   if (!allAnswered) {
@@ -342,13 +488,13 @@ async function submitAssessment() {
       );
     }
 
-    clearSavedState();
+    clearSavedQuizState();
     document.getElementById(
       "success-ref-id"
     ).textContent = `REFERENCE ID: ${data.referenceId}`;
     document.getElementById(
       "success-meta"
-    ).textContent = `Investigator: ${state.participant.fullName} (${state.participant.rollNumber}) | Recorded at ${new Date(
+    ).textContent = `Team/Investigator: ${state.participant.fullName} (${state.participant.rollNumber}) | Recorded at ${new Date(
       data.submittedAt
     ).toLocaleString()}`;
     showView("success");
@@ -366,7 +512,6 @@ async function submitAssessment() {
 
 async function init() {
   loadSavedState();
-  populateRegistrationForm();
 
   try {
     await fetchQuestions();
@@ -378,21 +523,45 @@ async function init() {
   }
 
   document
+    .getElementById("btn-open-team-reg")
+    .addEventListener("click", openTeamRegistrationView);
+
+  document
     .getElementById("btn-start-investigation")
-    .addEventListener("click", () => showView("register"));
+    .addEventListener("click", () => {
+      if (!state.registeredTeam) {
+        openTeamRegistrationView();
+      } else {
+        renderQuiz();
+        showView("quiz");
+      }
+    });
 
   document
     .getElementById("btn-back-landing")
     .addEventListener("click", () => showView("landing"));
 
   document
+    .getElementById("btn-check-team")
+    .addEventListener("click", checkTeamAvailability);
+
+  document
+    .getElementById("reg-team-name")
+    .addEventListener("blur", checkTeamAvailability);
+
+  document
     .getElementById("registration-form")
-    .addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (validateRegistration()) {
-        renderQuiz();
-        showView("quiz");
-      }
+    .addEventListener("submit", handleTeamSubmit);
+
+  document
+    .getElementById("btn-team-home")
+    .addEventListener("click", () => showView("landing"));
+
+  document
+    .getElementById("btn-team-to-quiz")
+    .addEventListener("click", () => {
+      renderQuiz();
+      showView("quiz");
     });
 
   document.getElementById("btn-prev-q").addEventListener("click", () => {
@@ -447,15 +616,17 @@ async function init() {
     showView("review");
   });
 
-  // Restore saved view if participant refreshed mid-quiz
-  if (state.view === "quiz" && state.participant.fullName) {
+  if (state.view === "quiz" && state.registeredTeam) {
     renderQuiz();
     showView("quiz");
-  } else if (state.view === "review" && state.participant.fullName) {
+  } else if (state.view === "review" && state.registeredTeam) {
     renderReview();
     showView("review");
+  } else if (state.view === "teamSuccess" && state.registeredTeam) {
+    renderTeamSuccess(state.registeredTeam);
+    showView("teamSuccess");
   } else if (state.view === "register") {
-    showView("register");
+    openTeamRegistrationView();
   } else {
     showView("landing");
   }

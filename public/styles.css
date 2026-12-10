@@ -1112,3 +1112,53 @@ select {
   gap: 12px;
   margin-bottom: 14px;
 }
+
+
+/* Team Registration Cards */
+.team-name-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.team-name-row .form-input {
+  flex: 1;
+}
+
+.field-status {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  min-height: 18px;
+}
+
+.field-status.available {
+  color: var(--success);
+}
+
+.field-status.unavailable {
+  color: var(--danger);
+}
+
+.member-card {
+  background: rgba(23, 23, 23, 0.75);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--crimson-deep);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.member-heading {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 12px;
+}
+
+@media (max-width: 640px) {
+  .team-name-row {
+    flex-direction: column;
+  }
+}

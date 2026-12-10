@@ -5,6 +5,7 @@ const loginError = document.getElementById("login-error");
 const dialog = document.getElementById("inspect-dialog");
 
 let allSubmissions = [];
+let allTeams = [];
 
 function showLogin() {
   loginView.classList.remove("hidden");
@@ -25,15 +26,15 @@ function statusPill(status) {
   return span;
 }
 
-function renderStats(stats) {
+function renderStats(subStats, teamStats) {
   const grid = document.getElementById("stats-grid");
   grid.innerHTML = "";
   const cards = [
-    { label: "Total Submissions", val: stats.total },
-    { label: "Average Score", val: `${stats.averageScore} / 15` },
-    { label: "Duplicate Rolls", val: stats.duplicateCount },
-    { label: "Email Accepted", val: stats.emailAccepted },
-    { label: "Email Failed / Unconf", val: stats.emailFailed + stats.emailUnconfigured },
+    { label: "Total Registered Teams", val: teamStats.totalTeams ?? 0 },
+    { label: "Total Registered Participants", val: teamStats.totalParticipants ?? 0 },
+    { label: "Assessment Submissions", val: subStats.total ?? 0 },
+    { label: "Average Score", val: `${subStats.averageScore ?? 0} / 15` },
+    { label: "Email Accepted", val: subStats.emailAccepted ?? 0 },
   ];
   cards.forEach((c) => {
     const div = document.createElement("div");
@@ -46,6 +47,61 @@ function renderStats(stats) {
     v.textContent = String(c.val);
     div.append(k, v);
     grid.appendChild(div);
+  });
+}
+
+function formatMemberCell(m) {
+  if (!m) return "—";
+  return `${m.fullName} (${m.rollNumber}, ${m.branch}, ${m.year})`;
+}
+
+function renderTeamsTable() {
+  const tbody = document.getElementById("teams-tbody");
+  tbody.innerHTML = "";
+
+  if (allTeams.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 7;
+    td.className = "empty-cell";
+    td.textContent = "No teams registered yet.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  allTeams.forEach((t) => {
+    const tr = document.createElement("tr");
+    const [m1, m2, m3] = t.members || [];
+
+    const tdId = document.createElement("td");
+    tdId.className = "mono-cell";
+    tdId.textContent = t.registrationId;
+
+    const tdName = document.createElement("td");
+    tdName.textContent = t.teamName;
+
+    const tdM1 = document.createElement("td");
+    tdM1.textContent = formatMemberCell(m1);
+
+    const tdM2 = document.createElement("td");
+    tdM2.textContent = formatMemberCell(m2);
+
+    const tdM3 = document.createElement("td");
+    tdM3.textContent = formatMemberCell(m3);
+
+    const tdTime = document.createElement("td");
+    tdTime.className = "mono-cell";
+    tdTime.textContent = new Date(t.registeredAt).toLocaleString();
+
+    const tdStatus = document.createElement("td");
+    const pill = document.createElement("span");
+    pill.className = "status-pill status-accepted";
+    pill.textContent = t.status || "REGISTERED";
+    tdStatus.appendChild(pill);
+
+    tr.append(tdId, tdName, tdM1, tdM2, tdM3, tdTime, tdStatus);
+    tbody.appendChild(tr);
   });
 }
 
@@ -191,22 +247,28 @@ async function retryEmail(referenceId, btn) {
       body: JSON.stringify({ action: "retry-email", referenceId }),
     });
     if (res.ok) {
-      await loadSubmissions();
+      await loadDashboardData();
     }
   } finally {
     btn.disabled = false;
   }
 }
 
-async function loadSubmissions() {
-  const res = await fetch("/api/admin/submissions", { cache: "no-store" });
-  if (res.status === 401) {
+async function loadDashboardData() {
+  const [subRes, teamRes] = await Promise.all([
+    fetch("/api/admin/submissions", { cache: "no-store" }),
+    fetch("/api/admin/teams", { cache: "no-store" }),
+  ]);
+  if (subRes.status === 401 || teamRes.status === 401) {
     showLogin();
     return;
   }
-  const data = await res.json();
-  allSubmissions = data.submissions || [];
-  renderStats(data.stats || {});
+  const subData = await subRes.json();
+  const teamData = await teamRes.json();
+  allSubmissions = subData.submissions || [];
+  allTeams = teamData.teams || [];
+  renderStats(subData.stats || {}, teamData.stats || {});
+  renderTeamsTable();
   renderTable();
   showDashboard();
 }
@@ -215,7 +277,7 @@ async function init() {
   const authRes = await fetch("/api/admin/auth", { cache: "no-store" });
   const authData = await authRes.json().catch(() => ({}));
   if (authData.authenticated) {
-    await loadSubmissions();
+    await loadDashboardData();
   } else {
     showLogin();
   }
@@ -236,16 +298,20 @@ async function init() {
       return;
     }
     document.getElementById("admin-password").value = "";
-    await loadSubmissions();
+    await loadDashboardData();
   });
 
   logoutBtn.addEventListener("click", async () => {
     await fetch("/api/admin/auth", { method: "DELETE" });
     allSubmissions = [];
+    allTeams = [];
     showLogin();
   });
 
-  document.getElementById("btn-refresh").addEventListener("click", loadSubmissions);
+  document.getElementById("btn-refresh").addEventListener("click", loadDashboardData);
+  document.getElementById("btn-export-teams-csv").addEventListener("click", () => {
+    window.location.href = "/api/admin/teams?format=csv";
+  });
   document.getElementById("btn-export-csv").addEventListener("click", () => {
     window.location.href = "/api/admin/submissions?format=csv";
   });

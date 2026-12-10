@@ -27,6 +27,21 @@
   status = 200
 
 [[redirects]]
+  from = "/api/team-availability"
+  to = "/.netlify/functions/team-availability"
+  status = 200
+
+[[redirects]]
+  from = "/api/register-team"
+  to = "/.netlify/functions/register-team"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin/teams"
+  to = "/.netlify/functions/admin-teams"
+  status = 200
+
+[[redirects]]
   from = "/api/health"
   to = "/.netlify/functions/health"
   status = 200

@@ -37,7 +37,7 @@
         <h1 id="admin-login-title" class="panel-title">Command Center Login</h1>
         <p class="panel-subtitle">
           Authorised Cyber Elites Club organisers only. Enter the event organiser password to view
-          participant evaluations and export records.
+          registered teams, participant evaluations, and export records.
         </p>
 
         <div id="login-error" class="alert-banner alert-error hidden" role="alert"></div>
@@ -58,16 +58,36 @@
         <div class="dash-header">
           <div>
             <p class="panel-eyebrow">CYBER ELITES EVALUATION CONSOLE</p>
-            <h1 id="dash-title" class="panel-title">Operation Blackout Submissions</h1>
+            <h1 id="dash-title" class="panel-title">Operation Blackout Teams &amp; Submissions</h1>
           </div>
           <div class="dash-actions">
             <button type="button" id="btn-refresh" class="btn btn-secondary">Refresh</button>
-            <button type="button" id="btn-export-csv" class="btn btn-primary">Export CSV</button>
+            <button type="button" id="btn-export-teams-csv" class="btn btn-secondary">Export Teams CSV</button>
+            <button type="button" id="btn-export-csv" class="btn btn-primary">Export Submissions CSV</button>
           </div>
         </div>
 
         <div id="stats-grid" class="stats-grid"></div>
 
+        <h2 class="member-heading" style="margin-top:24px;">Registered Teams (3 Members Per Team)</h2>
+        <div class="table-wrap" style="margin-bottom:28px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Registration ID</th>
+                <th>Team Name</th>
+                <th>Member 1</th>
+                <th>Member 2</th>
+                <th>Member 3</th>
+                <th>Registered At</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="teams-tbody"></tbody>
+          </table>
+        </div>
+
+        <h2 class="member-heading">Assessment Submissions</h2>
         <div class="toolbar">
           <div class="form-field toolbar-search">
             <label class="sr-only" for="search-input">Search participants</label>

@@ -99,7 +99,10 @@
             </div>
 
             <div class="hero-actions">
-              <button type="button" id="btn-start-investigation" class="btn btn-primary">
+              <button type="button" id="btn-open-team-reg" class="btn btn-primary">
+                TEAM REGISTRATION
+              </button>
+              <button type="button" id="btn-start-investigation" class="btn btn-secondary">
                 INITIATE INVESTIGATION
               </button>
             </div>
@@ -124,99 +127,164 @@
         </div>
       </section>
 
-      <!-- 2. PARTICIPANT REGISTRATION VIEW -->
+      <!-- 2. TEAM REGISTRATION VIEW -->
       <section id="view-register" class="dossier-panel hidden" aria-labelledby="register-title">
-        <p class="panel-eyebrow">CLEARANCE VERIFICATION // STEP 01</p>
-        <h2 id="register-title" class="panel-title">Investigator Registration</h2>
-        <p class="panel-subtitle">
-          Enter your official academic details before accessing the 15-question breach investigation.
-        </p>
+        <p class="panel-eyebrow">TEAM CLEARANCE // EXACTLY 3 MEMBERS</p>
+        <h2 id="register-title" class="panel-title">Team Registration</h2>
+
+        <div class="alert-banner alert-warning" role="note" id="team-mandatory-notice">
+          <strong>IMPORTANT:</strong> Each team must consist of exactly three members. Only one
+          submission per team is permitted. Once your team has successfully registered, no further
+          submissions will be accepted from the same team. Duplicate team names are strictly prohibited.
+        </div>
+
+        <div id="team-reg-error" class="alert-banner alert-error hidden" role="alert"></div>
 
         <form id="registration-form" novalidate>
-          <div class="form-grid">
-            <div class="form-field full">
-              <label class="form-label" for="reg-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
+          <div class="form-field" style="margin-bottom:20px;">
+            <label class="form-label" for="reg-team-name">Unique Team Name <span class="req-star" aria-hidden="true">*</span></label>
+            <div class="team-name-row">
               <input
-                id="reg-name"
-                name="fullName"
-                type="text"
-                class="form-input"
-                autocomplete="name"
-                required
-                minlength="2"
-                maxlength="100"
-                placeholder="e.g. Ayesha Siddiqui"
-              >
-              <span id="err-name" class="field-error" role="alert"></span>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label" for="reg-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
-              <input
-                id="reg-roll"
-                name="rollNumber"
+                id="reg-team-name"
+                name="teamName"
                 type="text"
                 class="form-input"
                 required
                 minlength="2"
-                maxlength="40"
-                placeholder="e.g. 1604-22-733-001"
+                maxlength="80"
+                placeholder="e.g. ZeroDay Phantoms"
               >
-              <span id="err-roll" class="field-error" role="alert"></span>
+              <button type="button" id="btn-check-team" class="btn btn-secondary">Check Availability</button>
             </div>
+            <span id="team-availability-status" class="field-status" aria-live="polite"></span>
+            <span id="err-team-name" class="field-error" role="alert"></span>
+          </div>
 
-            <div class="form-field">
-              <label class="form-label" for="reg-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
-              <input
-                id="reg-branch"
-                name="branch"
-                type="text"
-                class="form-input"
-                list="branch-suggestions"
-                required
-                minlength="2"
-                maxlength="60"
-                placeholder="e.g. CSE, IT, CSM, ECE"
-              >
-              <datalist id="branch-suggestions">
-                <option value="CSE">
-                <option value="CSE (AI &amp; ML)">
-                <option value="CSE (Cyber Security)">
-                <option value="CSE (Data Science)">
-                <option value="IT">
-                <option value="ECE">
-                <option value="EEE">
-                <option value="MECH">
-                <option value="CIVIL">
-              </datalist>
-              <span id="err-branch" class="field-error" role="alert"></span>
+          <datalist id="branch-suggestions">
+            <option value="CSE">
+            <option value="CSE (AI &amp; ML)">
+            <option value="CSE (Cyber Security)">
+            <option value="CSE (Data Science)">
+            <option value="IT">
+            <option value="ECE">
+            <option value="EEE">
+            <option value="MECH">
+            <option value="CIVIL">
+          </datalist>
+
+          <div class="member-card">
+            <h3 class="member-heading">Member 1 Details</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="form-label" for="m1-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m1-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Full Name">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m1-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m1-roll" type="text" class="form-input" required minlength="2" maxlength="40" placeholder="e.g. 1610-23-749-001">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m1-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m1-branch" type="text" class="form-input" list="branch-suggestions" required minlength="2" maxlength="60" placeholder="e.g. CSE, IT, ECE">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m1-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
+                <select id="m1-year" class="form-select" required>
+                  <option value="">Select Year</option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
             </div>
+          </div>
 
-            <div class="form-field full">
-              <label class="form-label" for="reg-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
-              <select id="reg-year" name="year" class="form-select" required>
-                <option value="">Select Year of Study</option>
-                <option value="1st Year">1st Year</option>
-                <option value="2nd Year">2nd Year</option>
-                <option value="3rd Year">3rd Year</option>
-                <option value="4th Year">4th Year</option>
-                <option value="Other">Other</option>
-              </select>
-              <span id="err-year" class="field-error" role="alert"></span>
+          <div class="member-card">
+            <h3 class="member-heading">Member 2 Details</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="form-label" for="m2-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m2-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Full Name">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m2-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m2-roll" type="text" class="form-input" required minlength="2" maxlength="40" placeholder="e.g. 1610-23-749-002">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m2-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m2-branch" type="text" class="form-input" list="branch-suggestions" required minlength="2" maxlength="60" placeholder="e.g. CSE, IT, ECE">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m2-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
+                <select id="m2-year" class="form-select" required>
+                  <option value="">Select Year</option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="member-card">
+            <h3 class="member-heading">Member 3 Details</h3>
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="form-label" for="m3-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m3-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Full Name">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m3-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m3-roll" type="text" class="form-input" required minlength="2" maxlength="40" placeholder="e.g. 1610-23-749-003">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m3-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m3-branch" type="text" class="form-input" list="branch-suggestions" required minlength="2" maxlength="60" placeholder="e.g. CSE, IT, ECE">
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="m3-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
+                <select id="m3-year" class="form-select" required>
+                  <option value="">Select Year</option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <div class="privacy-box">
-            <strong>Privacy Notice:</strong> Your name, roll number, branch, year of study, and assessment
-            responses will be stored securely and shared with authorised Cyber Elites Club event organisers
-            at NSAKCET solely for Operation Blackout evaluation.
+            <strong>Privacy Notice:</strong> Team and member details will be stored securely and shared
+            with authorised Cyber Elites Club event organisers at NSAKCET solely for Operation Blackout
+            registration and evaluation.
           </div>
 
           <div class="form-actions">
             <button type="button" id="btn-back-landing" class="btn btn-ghost">Back to Briefing</button>
-            <button type="submit" id="btn-begin-quiz" class="btn btn-primary">BEGIN INVESTIGATION</button>
+            <button type="submit" id="btn-register-team" class="btn btn-primary">SUBMIT TEAM REGISTRATION</button>
           </div>
         </form>
+      </section>
+
+      <!-- 2B. TEAM REGISTRATION CONFIRMED / CLOSED VIEW -->
+      <section id="view-team-success" class="dossier-panel hidden" aria-labelledby="team-success-title">
+        <p class="panel-eyebrow">TEAM REGISTRATION CLOSED</p>
+        <h2 id="team-success-title" class="panel-title">Team Registered</h2>
+        <p id="team-success-message" class="panel-subtitle">
+          Your team has been successfully registered! Your registration is complete, and no further submissions are required.
+        </p>
+        <div class="ref-box" id="team-success-reg-id">REGISTRATION ID: OB-TEAM-XXXXXXXX</div>
+        <div id="team-success-summary" class="briefing-card"></div>
+        <div class="form-actions">
+          <button type="button" id="btn-team-home" class="btn btn-secondary">Back to Briefing</button>
+          <button type="button" id="btn-team-to-quiz" class="btn btn-primary">PROCEED TO ASSESSMENT</button>
+        </div>
       </section>
 
       <!-- 3. ASSESSMENT VIEW -->
