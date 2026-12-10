@@ -166,11 +166,20 @@ select {
 }
 
 .brand-emblem {
-  width: 42px;
-  height: 42px;
+  display: block;
+  width: 46px;
+  height: 46px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  margin: 0;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
   border: 1px solid rgba(212, 175, 55, 0.55);
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  overflow: hidden;
   flex-shrink: 0;
 }
 
