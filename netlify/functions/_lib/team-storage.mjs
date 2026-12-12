@@ -147,7 +147,7 @@ export async function registerTeamAtomic({
     };
   }
 
-  // 3. Persist the team record
+  // 3. Persist the team record (roll back locks if persistence fails)
   const record = {
     registrationId,
     teamName: teamName.trim().replace(/\s+/g, " "),
@@ -165,13 +165,22 @@ export async function registerTeamAtomic({
     idempotencyKey,
   };
 
-  await store.setJSON(`team:${registrationId}`, record);
-  if (idempotencyKey) {
-    await store.setJSON(`idemteam:${idempotencyKey}`, {
-      registrationId,
-      teamName: record.teamName,
-      registeredAt,
-    });
+  try {
+    await store.setJSON(`team:${registrationId}`, record);
+    if (idempotencyKey) {
+      await store.setJSON(`idemteam:${idempotencyKey}`, {
+        registrationId,
+        teamName: record.teamName,
+        registeredAt,
+      });
+    }
+  } catch (err) {
+    await Promise.allSettled([
+      store.delete(nameKey),
+      store.delete(memberKey),
+      store.delete(`team:${registrationId}`),
+    ]);
+    throw err;
   }
 
   return { ok: true, record };

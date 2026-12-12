@@ -8,15 +8,24 @@ import {
   signSessionToken,
   timingSafeCompare,
 } from "./_lib/security.mjs";
-import { checkRateLimit } from "./_lib/storage.mjs";
+import {
+  checkRateLimit,
+  isSessionJtiRevoked,
+  revokeSessionJti,
+} from "./_lib/storage.mjs";
 
 export default async function handler(request) {
   if (request.method === "GET") {
     const session = getAdminSession(request);
-    return jsonResponse({ authenticated: Boolean(session) });
+    const active = Boolean(session) && !(await isSessionJtiRevoked(session?.jti));
+    return jsonResponse({ authenticated: active });
   }
 
   if (request.method === "DELETE") {
+    const session = getAdminSession(request);
+    if (session?.jti) {
+      await revokeSessionJti(session.jti, session.exp);
+    }
     return jsonResponse(
       { ok: true, authenticated: false },
       200,
@@ -51,7 +60,11 @@ export default async function handler(request) {
 
   let body;
   try {
-    body = await request.json();
+    const text = await request.text();
+    if (text.length > 16_384) {
+      return jsonResponse({ error: "Payload too large" }, 413);
+    }
+    body = JSON.parse(text);
   } catch {
     return jsonResponse({ error: "Invalid JSON payload" }, 400);
   }

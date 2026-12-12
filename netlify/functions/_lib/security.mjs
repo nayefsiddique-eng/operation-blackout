@@ -64,17 +64,17 @@ export function timingSafeCompare(a, b) {
 }
 
 function getSessionSecret() {
-  return (
-    process.env.ADMIN_SESSION_SECRET ||
-    process.env.ADMIN_PASSWORD ||
-    "ob-ephemeral-dev-secret-change-in-prod"
-  );
+  return process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || null;
 }
 
 /**
  * Signs an admin session token using HMAC-SHA256.
  */
 export function signSessionToken() {
+  const secret = getSessionSecret();
+  if (!secret) {
+    throw new Error("Admin session signing secret is not configured.");
+  }
   const now = Math.floor(Date.now() / 1000);
   const payload = Buffer.from(
     JSON.stringify({
@@ -86,7 +86,7 @@ export function signSessionToken() {
   ).toString("base64url");
 
   const sig = crypto
-    .createHmac("sha256", getSessionSecret())
+    .createHmac("sha256", secret)
     .update(payload)
     .digest("base64url");
 
@@ -97,12 +97,14 @@ export function signSessionToken() {
  * Verifies an admin session token. Returns decoded payload or null.
  */
 export function verifySessionToken(token) {
+  const secret = getSessionSecret();
+  if (!secret) return null;
   if (typeof token !== "string" || !token.includes(".")) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
 
   const expectedSig = crypto
-    .createHmac("sha256", getSessionSecret())
+    .createHmac("sha256", secret)
     .update(payload)
     .digest("base64url");
 

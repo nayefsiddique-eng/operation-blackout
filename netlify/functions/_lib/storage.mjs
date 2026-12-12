@@ -165,3 +165,20 @@ export async function deleteSubmission(referenceId) {
   }
   return true;
 }
+
+export async function revokeSessionJti(jti, exp) {
+  if (!jti) return;
+  const store = await getBlobStore(RATELIMIT_STORE);
+  await store.setJSON(`revoked:${jti}`, { exp: exp || 0 });
+}
+
+export async function isSessionJtiRevoked(jti) {
+  if (!jti) return false;
+  try {
+    const store = await getBlobStore(RATELIMIT_STORE);
+    const entry = await store.get(`revoked:${jti}`, { type: "json" });
+    return Boolean(entry);
+  } catch {
+    return false;
+  }
+}

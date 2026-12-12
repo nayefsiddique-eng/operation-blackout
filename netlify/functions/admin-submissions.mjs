@@ -7,6 +7,7 @@ import {
 import {
   deleteSubmission,
   getSubmission,
+  isSessionJtiRevoked,
   listSubmissions,
   updateSubmission,
 } from "./_lib/storage.mjs";
@@ -14,7 +15,7 @@ import { sendSubmissionEmail } from "./_lib/email.mjs";
 
 export default async function handler(request) {
   const session = getAdminSession(request);
-  if (!session) {
+  if (!session || (await isSessionJtiRevoked(session.jti))) {
     return jsonResponse({ error: "Unauthorized. Organiser login required." }, 401);
   }
 

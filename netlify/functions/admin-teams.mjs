@@ -5,10 +5,11 @@ import {
   sanitizeText,
 } from "./_lib/security.mjs";
 import { deleteTeamForTest, listTeams } from "./_lib/team-storage.mjs";
+import { isSessionJtiRevoked } from "./_lib/storage.mjs";
 
 export default async function handler(request) {
   const session = getAdminSession(request);
-  if (!session) {
+  if (!session || (await isSessionJtiRevoked(session.jti))) {
     return jsonResponse({ error: "Unauthorized. Organiser login required." }, 401);
   }
 

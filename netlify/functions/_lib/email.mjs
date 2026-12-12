@@ -159,6 +159,9 @@ async function sendViaSmtp({ to, from, subject, text, html }) {
     host: process.env.SMTP_HOST,
     port,
     secure: port === 465,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -223,6 +226,14 @@ export async function sendSubmissionEmail(record) {
         referenceId: record.referenceId,
         error: lastError,
       });
+      const isAuthFailure =
+        err?.code === "EAUTH" ||
+        /535[- ]5\.7\.8|Username and Password not accepted|Invalid login|Authentication failed/i.test(
+          lastError
+        );
+      if (isAuthFailure) {
+        break;
+      }
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 250 * attempt));
       }
