@@ -147,7 +147,7 @@ export default async function handler(request) {
   // Persist submission BEFORE attempting email delivery so provider downtime never loses data
   const savedRecord = await saveSubmission(record, idempotencyKey, normalizedRoll);
 
-  // Dispatch automated email notification to cyberelites.nsakcet@gmail.com
+  // Dispatch automated email notification to operationblackoutfarheen@gmail.com
   const emailResult = await sendSubmissionEmail(savedRecord);
   if (emailResult.emailStatus !== "accepted") {
     console.warn("[OPERATION BLACKOUT EMAIL NOT SENT]", {

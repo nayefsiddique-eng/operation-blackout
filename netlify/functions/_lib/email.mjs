@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-const DEFAULT_RECIPIENT = "cyberelites.nsakcet@gmail.com";
+const DEFAULT_RECIPIENT = "operationblackoutfarheen@gmail.com";
 
 export function detectEmailProvider() {
   if (process.env.RESEND_API_KEY) return "resend";

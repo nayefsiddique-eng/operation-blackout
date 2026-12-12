@@ -1,6 +1,6 @@
 # Email Configuration Guide — Operation Blackout
 
-Every confirmed submission automatically attempts to send a structured evaluation report to `cyberelites.nsakcet@gmail.com` with subject:
+Every confirmed submission automatically attempts to send a structured evaluation report to `operationblackoutfarheen@gmail.com` with subject:
 `[OPERATION BLACKOUT] Assessment Submission | <Full Name> | <Roll Number>`
 
 Submissions are persisted to **Netlify Blobs** *before* email delivery is attempted, so email provider downtime or unconfigured credentials never cause lost participant responses.
@@ -17,14 +17,14 @@ Submissions are persisted to **Netlify Blobs** *before* email delivery is attemp
 3. Redeploy (`netlify deploy --prod`) so functions pick up the new environment variables.
 
 ### Option 2: Authenticated SMTP (Gmail App Password)
-1. Enable 2-Step Verification on `cyberelites.nsakcet@gmail.com` and create an App Password.
+1. Enable 2-Step Verification on `operationblackoutfarheen@gmail.com` and create an App Password.
 2. Set in Netlify:
    ```bash
    netlify env:set SMTP_HOST "smtp.gmail.com"
    netlify env:set SMTP_PORT "587"
-   netlify env:set SMTP_USER "cyberelites.nsakcet@gmail.com"
+   netlify env:set SMTP_USER "operationblackoutfarheen@gmail.com"
    netlify env:set SMTP_PASS "your-16-char-app-password"
-   netlify env:set EMAIL_FROM "cyberelites.nsakcet@gmail.com"
+   netlify env:set EMAIL_FROM "operationblackoutfarheen@gmail.com"
    ```
 3. Redeploy (`netlify deploy --prod`).
 
