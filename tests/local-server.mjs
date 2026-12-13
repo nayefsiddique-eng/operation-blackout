@@ -14,6 +14,7 @@ import adminSubmissionsHandler from "../netlify/functions/admin-submissions.mjs"
 import healthHandler from "../netlify/functions/health.mjs";
 import teamAvailabilityHandler from "../netlify/functions/team-availability.mjs";
 import registerTeamHandler from "../netlify/functions/register-team.mjs";
+import teamResumeHandler from "../netlify/functions/team-resume.mjs";
 import adminTeamsHandler from "../netlify/functions/admin-teams.mjs";
 
 const MIME = {
@@ -35,6 +36,7 @@ const ROUTES = {
   "/api/health": healthHandler,
   "/api/team-availability": teamAvailabilityHandler,
   "/api/register-team": registerTeamHandler,
+  "/api/team-resume": teamResumeHandler,
   "/api/admin/teams": adminTeamsHandler,
 };
 

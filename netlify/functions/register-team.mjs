@@ -32,7 +32,7 @@ export default async function handler(request) {
   }
 
   const ipHash = hashIp(getClientIp(request));
-  const rate = await checkRateLimit("register-team", ipHash, 30, 60_000);
+  const rate = await checkRateLimit("register-team", ipHash, 120, 60_000);
   if (!rate.allowed) {
     return jsonResponse(
       {
@@ -94,15 +94,19 @@ export default async function handler(request) {
     const branch = sanitizeText(m.branch, 60);
     const year = sanitizeText(m.year, 24);
 
-    if (
-      fullName.length < 2 ||
-      rollNumber.length < 2 ||
-      branch.length < 2 ||
-      !year
-    ) {
-      return jsonResponse({ error: INCOMPLETE_MSG }, 400);
+    if (i === 0 && fullName.length < 2) {
+      return jsonResponse(
+        { error: "Please provide the Team Leader's full name (at least 2 characters)." },
+        400
+      );
     }
-    if (!/^[a-zA-Z0-9 .,'-]{2,100}$/.test(fullName)) {
+    if (rollNumber.length < 2) {
+      return jsonResponse(
+        { error: "Please provide the roll numbers of all three team members." },
+        400
+      );
+    }
+    if (fullName && !/^[a-zA-Z0-9 .,'-]{2,100}$/.test(fullName)) {
       return jsonResponse(
         { error: `Member ${i + 1} Full Name contains unsupported characters.` },
         400
@@ -116,7 +120,7 @@ export default async function handler(request) {
         400
       );
     }
-    if (!ALLOWED_YEARS.has(year)) {
+    if (year && !ALLOWED_YEARS.has(year)) {
       return jsonResponse(
         { error: `Please select a valid Year of Study for Member ${i + 1}.` },
         400
@@ -171,6 +175,7 @@ export default async function handler(request) {
       ok: true,
       duplicate: false,
       registrationId: result.record.registrationId,
+      accessCode: result.accessCode,
       teamName: result.record.teamName,
       registeredAt: result.record.registeredAt,
       status: result.record.status,

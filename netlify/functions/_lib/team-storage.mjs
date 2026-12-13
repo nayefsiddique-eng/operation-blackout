@@ -1,8 +1,9 @@
-import { getStore } from "@netlify/blobs";
+﻿import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { normalizeRollNumber } from "./security.mjs";
+import { normalizeRollNumber, timingSafeCompare } from "./security.mjs";
+
 
 const TEAMS_STORE = "operation-blackout-teams";
 
@@ -60,7 +61,7 @@ async function getTeamStore() {
   if (process.env.LOCAL_FILE_STORE === "true") {
     return createLocalTeamStore(TEAMS_STORE);
   }
-  return getStore(TEAMS_STORE);
+  return getStore({ name: TEAMS_STORE, consistency: "strong" });
 }
 
 export function normalizeTeamName(name) {
@@ -78,12 +79,124 @@ export function computeCanonicalMembershipKey(members) {
     .digest("hex");
 }
 
-export async function isTeamNameAvailable(teamName) {
-  const normalized = normalizeTeamName(teamName);
-  if (normalized.length < 2) return { available: false, normalized };
+const MESSAGES = {
+  AVAILABLE: "Team name is available.",
+  REGISTERED: "This team is already registered.",
+  SUBMITTED:
+    "This team has already completed today's assessment. Multiple attempts are not permitted.",
+  MEMBER_CONFLICT:
+    "One or more team members are already registered for today's assessment.",
+};
+
+export function hashAccessCode(code) {
+  const clean = typeof code === "string" ? code.trim().toUpperCase() : "";
+  return crypto.createHash("sha256").update(clean).digest("hex");
+}
+
+export function verifyTeamAccessCode(team, accessCode) {
+  if (!team?.accessCodeHash) return true;
+  if (typeof accessCode !== "string" || accessCode.trim().length < 6) return false;
+  return timingSafeCompare(hashAccessCode(accessCode), team.accessCodeHash);
+}
+export async function getTeamByRegistrationId(registrationId) {
+  if (!registrationId) return null;
   const store = await getTeamStore();
-  const existing = await store.get(`teamname:${normalized}`, { type: "json" });
-  return { available: !existing, normalized };
+  return store.get(`team:${registrationId}`, { type: "json" });
+}
+
+async function findLegacyTeamByRoll(store, normRoll) {
+  const { blobs } = await store.list({ prefix: "team:" });
+  for (const b of blobs) {
+    const team = await store.get(b.key, { type: "json" });
+    if (
+      team &&
+      Array.isArray(team.members) &&
+      team.members.some((m) => normalizeRollNumber(m.rollNumber) === normRoll)
+    ) {
+      return team;
+    }
+  }
+  return null;
+}
+
+export async function isTeamNameAvailable(teamName) {
+  return checkTeamAvailability({ teamName, rollNumbers: [] });
+}
+
+export async function checkTeamAvailability({ teamName = "", rollNumbers = [] } = {}) {
+  const store = await getTeamStore();
+  const normalized = normalizeTeamName(teamName);
+  const cleanRolls = Array.isArray(rollNumbers)
+    ? rollNumbers.map((r) => normalizeRollNumber(r)).filter((r) => r.length >= 2)
+    : [];
+
+  let matchedTeam = null;
+  if (normalized.length >= 2) {
+    const nameLock = await store.get(`teamname:${normalized}`, { type: "json" });
+    if (nameLock?.registrationId) {
+      matchedTeam = await store.get(`team:${nameLock.registrationId}`, { type: "json" });
+      if (!matchedTeam) {
+        matchedTeam = { registrationId: nameLock.registrationId, status: nameLock.status || "REGISTERED" };
+      }
+    } else if (nameLock) {
+      matchedTeam = { status: nameLock.status || "REGISTERED" };
+    }
+  }
+
+  let conflictTeam = null;
+  for (const normRoll of cleanRolls) {
+    const rollLock = await store.get(`memberroll:${normRoll}`, { type: "json" });
+    let rollTeam = null;
+    if (rollLock?.registrationId) {
+      rollTeam = await store.get(`team:${rollLock.registrationId}`, { type: "json" });
+      if (!rollTeam) {
+        rollTeam = { registrationId: rollLock.registrationId, status: rollLock.status || "REGISTERED" };
+      }
+    } else {
+      rollTeam = await findLegacyTeamByRoll(store, normRoll);
+    }
+    if (rollTeam) {
+      if (!matchedTeam || rollTeam.registrationId !== matchedTeam.registrationId) {
+        conflictTeam = rollTeam;
+        break;
+      }
+    }
+  }
+
+  if (conflictTeam) {
+    return {
+      available: false,
+      status: "CONFLICT",
+      normalizedTeamName: normalized,
+      message: MESSAGES.MEMBER_CONFLICT,
+    };
+  }
+
+  if (matchedTeam) {
+    const isSubmitted = matchedTeam.status === "SUBMITTED";
+    return {
+      available: false,
+      status: isSubmitted ? "SUBMITTED" : "REGISTERED",
+      normalizedTeamName: normalized,
+      message: isSubmitted ? MESSAGES.SUBMITTED : MESSAGES.REGISTERED,
+    };
+  }
+
+  if (normalized.length < 2 && cleanRolls.length === 0) {
+    return {
+      available: false,
+      status: "INVALID",
+      normalizedTeamName: normalized,
+      message: "Team name must be at least 2 characters.",
+    };
+  }
+
+  return {
+    available: true,
+    status: "AVAILABLE",
+    normalizedTeamName: normalized,
+    message: MESSAGES.AVAILABLE,
+  };
 }
 
 export async function getTeamByIdempotencyKey(idempotencyKey) {
@@ -115,16 +228,20 @@ export async function registerTeamAtomic({
   const nameKey = `teamname:${normalizedTeamName}`;
   const nameLock = await store.setJSON(
     nameKey,
-    { registrationId, registeredAt },
+    { registrationId, registeredAt, status: "REGISTERED" },
     { onlyIfNew: true }
   );
   if (!nameLock?.modified) {
+    const existingLock = await store.get(nameKey, { type: "json" });
+    const existingTeam = existingLock?.registrationId
+      ? await store.get(`team:${existingLock.registrationId}`, { type: "json" })
+      : null;
+    const isSubmitted = existingTeam?.status === "SUBMITTED" || existingLock?.status === "SUBMITTED";
     return {
       ok: false,
-      code: "DUPLICATE_TEAM_NAME",
+      code: isSubmitted ? "ALREADY_SUBMITTED" : "DUPLICATE_TEAM_NAME",
       status: 409,
-      error:
-        "This team name has already been registered. Duplicate team names are not permitted.",
+      error: isSubmitted ? MESSAGES.SUBMITTED : MESSAGES.REGISTERED,
     };
   }
 
@@ -136,20 +253,51 @@ export async function registerTeamAtomic({
     { onlyIfNew: true }
   );
   if (!memberLock?.modified) {
-    // Rollback team name reservation so rejected duplicate does not reserve the name
     await store.delete(nameKey);
     return {
       ok: false,
       code: "DUPLICATE_TEAM_MEMBERS",
       status: 409,
-      error:
-        "This team has already been registered. Only one submission per team is permitted.",
+      error: MESSAGES.MEMBER_CONFLICT,
     };
   }
 
-  // 3. Persist the team record (roll back locks if persistence fails)
+  // 2b. Atomic lock on each individual member roll number (+ legacy team check)
+  const acquiredRollKeys = [];
+  for (const m of members) {
+    const normRoll = normalizeRollNumber(m.rollNumber);
+    const rollKey = `memberroll:${normRoll}`;
+    const rollLock = await store.setJSON(
+      rollKey,
+      { registrationId, normalizedTeamName, registeredAt, status: "REGISTERED" },
+      { onlyIfNew: true }
+    );
+    const legacyConflict = !rollLock?.modified ? null : await findLegacyTeamByRoll(store, normRoll);
+    if (!rollLock?.modified || legacyConflict) {
+      if (rollLock?.modified) {
+        await store.delete(rollKey);
+      }
+      await Promise.allSettled([
+        store.delete(nameKey),
+        store.delete(memberKey),
+        ...acquiredRollKeys.map((k) => store.delete(k)),
+      ]);
+      return {
+        ok: false,
+        code: "MEMBER_ALREADY_REGISTERED",
+        status: 409,
+        error: MESSAGES.MEMBER_CONFLICT,
+      };
+    }
+    acquiredRollKeys.push(rollKey);
+  }
+
+  // 3. Persist the team record (roll back all locks if persistence fails)
+  const accessCode = `OB-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
+  const accessCodeHash = hashAccessCode(accessCode);
   const record = {
     registrationId,
+    accessCodeHash,
     teamName: teamName.trim().replace(/\s+/g, " "),
     normalizedTeamName,
     canonicalMemberKey,
@@ -179,11 +327,119 @@ export async function registerTeamAtomic({
       store.delete(nameKey),
       store.delete(memberKey),
       store.delete(`team:${registrationId}`),
+      ...acquiredRollKeys.map((k) => store.delete(k)),
     ]);
     throw err;
   }
 
-  return { ok: true, record };
+  return { ok: true, record, accessCode };
+}
+
+export async function acquireTeamSubmissionLock({
+  registrationId,
+  referenceId,
+  submittedAt,
+}) {
+  const store = await getTeamStore();
+  const team = await store.get(`team:${registrationId}`, { type: "json" });
+  if (!team) {
+    return {
+      ok: false,
+      status: 403,
+      code: "TEAM_NOT_REGISTERED",
+      error: "Valid team registration is required before submitting this assessment.",
+    };
+  }
+  if (team.status === "SUBMITTED") {
+    return {
+      ok: false,
+      status: 409,
+      code: "ALREADY_SUBMITTED",
+      error: MESSAGES.SUBMITTED,
+    };
+  }
+
+  const teamSubKey = `teamsub:${registrationId}`;
+  const teamLock = await store.setJSON(
+    teamSubKey,
+    { registrationId, referenceId, submittedAt },
+    { onlyIfNew: true }
+  );
+  if (!teamLock?.modified) {
+    return {
+      ok: false,
+      status: 409,
+      code: "ALREADY_SUBMITTED",
+      error: MESSAGES.SUBMITTED,
+    };
+  }
+
+  const acquiredRollSubKeys = [];
+  for (const m of team.members || []) {
+    const normRoll = m.normalizedRoll || normalizeRollNumber(m.rollNumber);
+    const rollSubKey = `rollsub:${normRoll}`;
+    const rLock = await store.setJSON(
+      rollSubKey,
+      { registrationId, referenceId, submittedAt },
+      { onlyIfNew: true }
+    );
+    if (!rLock?.modified) {
+      await Promise.allSettled([
+        store.delete(teamSubKey),
+        ...acquiredRollSubKeys.map((k) => store.delete(k)),
+      ]);
+      return {
+        ok: false,
+        status: 409,
+        code: "ALREADY_SUBMITTED",
+        error: MESSAGES.SUBMITTED,
+      };
+    }
+    acquiredRollSubKeys.push(rollSubKey);
+  }
+
+  return { ok: true, team, acquiredRollSubKeys };
+}
+
+export async function releaseTeamSubmissionLock({
+  registrationId,
+  acquiredRollSubKeys = [],
+}) {
+  const store = await getTeamStore();
+  await Promise.allSettled([
+    store.delete(`teamsub:${registrationId}`),
+    ...acquiredRollSubKeys.map((k) => store.delete(k)),
+  ]);
+}
+
+export async function markTeamSubmitted(registrationId, referenceId, submittedAt) {
+  const store = await getTeamStore();
+  const team = await store.get(`team:${registrationId}`, { type: "json" });
+  if (!team) return null;
+  const updated = {
+    ...team,
+    status: "SUBMITTED",
+    submissionReferenceId: referenceId,
+    submittedAt,
+  };
+  await store.setJSON(`team:${registrationId}`, updated);
+  await store.setJSON(`teamname:${team.normalizedTeamName}`, {
+    registrationId,
+    registeredAt: team.registeredAt,
+    status: "SUBMITTED",
+    submissionReferenceId: referenceId,
+  });
+  for (const m of team.members || []) {
+    const normRoll = m.normalizedRoll || normalizeRollNumber(m.rollNumber);
+    await store.setJSON(`memberroll:${normRoll}`, {
+      registrationId,
+      normalizedTeamName: team.normalizedTeamName,
+      registeredAt: team.registeredAt,
+      status: "SUBMITTED",
+      submissionReferenceId: referenceId,
+    });
+  }
+  return updated;
 }
 
 export async function listTeams() {
@@ -204,8 +460,15 @@ export async function deleteTeamForTest(registrationId) {
   await store.delete(`team:${registrationId}`);
   await store.delete(`teamname:${existing.normalizedTeamName}`);
   await store.delete(`teammembers:${existing.canonicalMemberKey}`);
+  await store.delete(`teamsub:${registrationId}`);
+  for (const m of existing.members || []) {
+    const normRoll = m.normalizedRoll || normalizeRollNumber(m.rollNumber);
+    await store.delete(`memberroll:${normRoll}`);
+    await store.delete(`rollsub:${normRoll}`);
+  }
   if (existing.idempotencyKey) {
     await store.delete(`idemteam:${existing.idempotencyKey}`);
   }
   return true;
 }
+

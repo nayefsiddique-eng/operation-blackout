@@ -37,6 +37,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/team-resume"
+  to = "/.netlify/functions/team-resume"
+  status = 200
+
+[[redirects]]
   from = "/api/admin/teams"
   to = "/.netlify/functions/admin-teams"
   status = 200

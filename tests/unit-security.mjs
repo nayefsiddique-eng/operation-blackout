@@ -10,7 +10,9 @@ import { PUBLIC_QUESTIONS, evaluateAnswers } from "../netlify/functions/_lib/que
 import { buildSubmissionEmail } from "../netlify/functions/_lib/email.mjs";
 import { csvEscape, sanitizeText } from "../netlify/functions/_lib/security.mjs";
 import submitHandler from "../netlify/functions/submit.mjs";
+import registerTeamHandler from "../netlify/functions/register-team.mjs";
 import adminSubmissionsHandler from "../netlify/functions/admin-submissions.mjs";
+import adminTeamsHandler from "../netlify/functions/admin-teams.mjs";
 import adminAuthHandler from "../netlify/functions/admin-auth.mjs";
 
 async function run() {
@@ -50,16 +52,37 @@ async function run() {
   assert.equal(sanitizeText("<script>alert(1)</script>"), "scriptalert(1)/script");
   assert.equal(csvEscape("=CMD('calc')"), "'=CMD('calc')");
 
-  // 5. Verify server-side submit ignores client score tampering & enforces idempotency
-  const idemKey = `unit-test-${Date.now()}`;
+  // 5. Verify server-side submit requires team registration, ignores client score tampering & enforces idempotency
+  const ts = Date.now();
+  const regRes = await registerTeamHandler(
+    new Request("http://localhost/api/register-team", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        teamName: `UnitTeam ${ts}`,
+        idempotencyKey: `unit-team-${ts}`,
+        members: [
+          { fullName: "Unit Test Agent", rollNumber: `UNIT-1-${ts}` },
+          { rollNumber: `UNIT-2-${ts}` },
+          { rollNumber: `UNIT-3-${ts}` },
+        ],
+      }),
+    })
+  );
+  assert.equal(regRes.status, 201);
+  const regBody = await regRes.json();
+
+  const idemKey = `unit-test-${ts}`;
   const req1 = new Request("http://localhost/api/submit", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      fullName: "Unit Test Agent",
-      rollNumber: "UNIT-001",
-      branch: "CSE",
-      year: "3rd Year",
+      registrationId: regBody.registrationId,
+      accessCode: regBody.accessCode,
+      fullName: `UnitTeam ${ts} - Unit Test Agent`,
+      rollNumber: `UNIT-1-${ts}`,
+      branch: "",
+      year: "",
       answers: allWrong,
       score: 15, // tampered score!
       percentage: 100,
@@ -78,10 +101,12 @@ async function run() {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      fullName: "Unit Test Agent",
-      rollNumber: "UNIT-001",
-      branch: "CSE",
-      year: "3rd Year",
+      registrationId: regBody.registrationId,
+      accessCode: regBody.accessCode,
+      fullName: `UnitTeam ${ts} - Unit Test Agent`,
+      rollNumber: `UNIT-1-${ts}`,
+      branch: "",
+      year: "",
       answers: allWrong,
       idempotencyKey: idemKey,
     }),

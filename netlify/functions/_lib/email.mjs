@@ -24,6 +24,10 @@ function escapeHtml(str) {
  */
 export function buildSubmissionEmail(record) {
   const subject = `[OPERATION BLACKOUT] Assessment Submission | ${record.fullName} | ${record.rollNumber}`;
+  const attemptedCount = (record.breakdown || []).filter(
+    (b) => b.selectedIndex !== null && b.selectedIndex !== undefined
+  ).length;
+  const unansweredCount = (record.totalQuestions || 0) - attemptedCount;
 
   const textLines = [
     "OPERATION BLACKOUT",
@@ -32,8 +36,8 @@ export function buildSubmissionEmail(record) {
     "PARTICIPANT INFORMATION",
     `Full Name: ${record.fullName}`,
     `Roll Number: ${record.rollNumber}`,
-    `Branch: ${record.branch}`,
-    `Year: ${record.year}`,
+    `Branch: ${record.branch || "—"}`,
+    `Year: ${record.year || "—"}`,
     `Submission Reference: ${record.referenceId}`,
     `Submission Date and Time: ${record.submittedAt}`,
     ...(record.isDuplicateRoll
@@ -42,6 +46,8 @@ export function buildSubmissionEmail(record) {
     "",
     "ASSESSMENT RESULTS",
     `Total Questions: ${record.totalQuestions}`,
+    `Attempted Questions: ${attemptedCount}`,
+    `Unanswered Questions: ${unansweredCount}`,
     `Correct Answers: ${record.correctCount}`,
     `Incorrect Answers: ${record.incorrectCount}`,
     `Final Score: ${record.score} / ${record.totalQuestions}`,
@@ -50,7 +56,7 @@ export function buildSubmissionEmail(record) {
     "DETAILED RESPONSE REPORT",
     ...record.breakdown.flatMap((item) => [
       `Q${String(item.questionNumber).padStart(2, "0")}. ${item.questionText}`,
-      `   Selected Answer: ${item.selectedAnswer}`,
+      `   Selected Answer: ${item.selectedAnswer || "(UNANSWERED)"}`,
       `   Correct Answer:  ${item.correctAnswer}`,
       `   Status:          ${item.status.toUpperCase()}`,
       "",
@@ -73,7 +79,7 @@ export function buildSubmissionEmail(record) {
   const html = `
   <div style="background:#080808;color:#f0e7d5;font-family:Inter,Segoe UI,Arial,sans-serif;padding:24px;max-width:780px;margin:0 auto;border:1px solid #750d16;">
     <div style="border-bottom:2px solid #b91c2c;padding-bottom:16px;margin-bottom:20px;">
-      <p style="margin:0;color:#d4af37;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Cyber Elites Club // NSAKCET</p>
+      <p style="margin:0;color:#d4af37;font-size:12px;letter-spacing:2px;text-transform:uppercase;">University Breach Investigation // NSAKCET</p>
       <h1 style="margin:6px 0 4px;font-size:26px;letter-spacing:1.5px;color:#f0e7d5;">OPERATION BLACKOUT</h1>
       <p style="margin:0;color:#a5a5a5;font-size:14px;">University Breach Investigation &mdash; Official Submission Report</p>
     </div>

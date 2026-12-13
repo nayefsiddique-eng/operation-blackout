@@ -1,6 +1,7 @@
 const STORAGE_KEY = "ob_assessment_state_v1";
 const TEAM_LOCK_KEY = "ob_team_registered_v1";
 const OPTION_LETTERS = ["A", "B", "C", "D"];
+let availabilitySeq = 0;
 
 const state = {
   view: "landing",
@@ -32,6 +33,7 @@ const views = {
   landing: document.getElementById("view-landing"),
   register: document.getElementById("view-register"),
   teamSuccess: document.getElementById("view-team-success"),
+  resume: document.getElementById("view-resume"),
   quiz: document.getElementById("view-quiz"),
   review: document.getElementById("view-review"),
   success: document.getElementById("view-success"),
@@ -114,6 +116,7 @@ function loadSavedState() {
 function clearSavedQuizState() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TEAM_LOCK_KEY);
   } catch {
     // Ignore
   }
@@ -140,6 +143,12 @@ function renderTeamSuccess(team) {
   document.getElementById(
     "team-success-reg-id"
   ).textContent = `REGISTRATION ID: ${team.registrationId}`;
+  const codeEl = document.getElementById("team-success-access-code");
+  if (codeEl) {
+    codeEl.textContent = team.accessCode
+      ? `TEAM ACCESS CODE: ${team.accessCode}`
+      : "TEAM ACCESS CODE: SAVED AT REGISTRATION";
+  }
   const summary = document.getElementById("team-success-summary");
   summary.innerHTML = "";
 
@@ -157,38 +166,68 @@ function renderTeamSuccess(team) {
   });
 }
 
+function resetAvailabilityStatus() {
+  availabilitySeq += 1;
+  const statusEl = document.getElementById("team-availability-status");
+  if (statusEl) {
+    statusEl.textContent = "";
+    statusEl.className = "field-status";
+  }
+}
+
 async function checkTeamAvailability() {
   const input = document.getElementById("reg-team-name");
   const statusEl = document.getElementById("team-availability-status");
   const errEl = document.getElementById("err-team-name");
   const teamName = input.value.trim();
+  const rollNumbers = [1, 2, 3]
+    .map((n) => document.getElementById(`m${n}-roll`)?.value.trim() || "")
+    .filter((r) => r.length >= 2);
 
   errEl.textContent = "";
   statusEl.className = "field-status";
 
-  if (teamName.length < 2) {
+  if (teamName.length < 2 && rollNumbers.length === 0) {
     statusEl.textContent = "";
-    return;
+    return null;
   }
 
+  const reqId = ++availabilitySeq;
   statusEl.textContent = "Checking availability...";
   try {
-    const res = await fetch(
-      `/api/team-availability?teamName=${encodeURIComponent(teamName)}`,
-      { cache: "no-store" }
-    );
-    const data = await res.json();
+    const params = new URLSearchParams();
+    if (teamName.length >= 2) params.set("teamName", teamName);
+    if (rollNumbers.length > 0) params.set("rollNumbers", rollNumbers.join(","));
+    params.set("_t", String(Date.now()));
+
+    const res = await fetch(`/api/team-availability?${params.toString()}`, {
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => null);
+    if (reqId !== availabilitySeq) return null;
+
+    if (!res.ok || !data || typeof data.available !== "boolean") {
+      statusEl.textContent =
+        data?.error || "Unable to verify availability. Please try again.";
+      statusEl.classList.add("unavailable");
+      return { available: false, message: statusEl.textContent };
+    }
+
     if (data.available) {
-      statusEl.textContent = "Team name is available.";
+      statusEl.textContent = data.message || "Team name is available.";
       statusEl.classList.add("available");
     } else {
       statusEl.textContent =
-        data.message ||
-        "This team name has already been registered. Duplicate team names are not permitted.";
+        data.message || "This team is already registered.";
       statusEl.classList.add("unavailable");
     }
+    return data;
   } catch {
-    statusEl.textContent = "";
+    if (reqId === availabilitySeq) {
+      statusEl.textContent = "Unable to verify availability. Please try again.";
+      statusEl.classList.add("unavailable");
+    }
+    return null;
   }
 }
 
@@ -215,15 +254,16 @@ function validateTeamClient({ teamName, members }) {
     return false;
   }
 
+  if (!members[0]?.fullName || members[0].fullName.length < 2) {
+    errBox.textContent = "Please enter the Team Leader's full name (at least 2 characters).";
+    errBox.classList.remove("hidden");
+    return false;
+  }
+
   for (let i = 0; i < 3; i += 1) {
     const m = members[i];
-    if (!m.fullName || !m.rollNumber || !m.branch || !m.year) {
-      errBox.textContent = "Please provide the details of all three team members.";
-      errBox.classList.remove("hidden");
-      return false;
-    }
-    if (m.fullName.length < 2 || m.rollNumber.length < 2 || m.branch.length < 2) {
-      errBox.textContent = "Please provide the details of all three team members.";
+    if (!m.rollNumber || m.rollNumber.length < 2) {
+      errBox.textContent = "Please provide the roll numbers of all three team members.";
       errBox.classList.remove("hidden");
       return false;
     }
@@ -254,6 +294,14 @@ async function handleTeamSubmit(e) {
   submitBtn.textContent = "REGISTERING TEAM...";
 
   try {
+    const avail = await checkTeamAvailability();
+    if (avail && avail.available === false) {
+      errBox.textContent =
+        avail.message || "This team is already registered.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+
     const res = await fetch("/api/register-team", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -272,6 +320,7 @@ async function handleTeamSubmit(e) {
 
     const registeredTeam = {
       registrationId: data.registrationId,
+      accessCode: data.accessCode || "",
       teamName: data.teamName,
       registeredAt: data.registeredAt,
       members: payload.members,
@@ -299,6 +348,58 @@ async function handleTeamSubmit(e) {
     state.registeringTeam = false;
     submitBtn.disabled = false;
     submitBtn.textContent = "SUBMIT TEAM REGISTRATION";
+  }
+}
+
+async function handleTeamResume(e) {
+  e.preventDefault();
+  const regId = (document.getElementById("resume-reg-id")?.value || "").trim().toUpperCase();
+  const accessCode = (document.getElementById("resume-access-code")?.value || "").trim().toUpperCase();
+  const errBox = document.getElementById("resume-error");
+  const btn = document.getElementById("btn-resume-submit");
+  errBox.classList.add("hidden");
+  errBox.textContent = "";
+
+  if (!regId || !accessCode) {
+    errBox.textContent = "Please enter both your Registration ID and Team Access Code.";
+    errBox.classList.remove("hidden");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "VERIFYING...";
+  try {
+    const res = await fetch("/api/team-resume", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ registrationId: regId, accessCode }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok || !data.team) {
+      errBox.textContent = data.error || "Invalid Registration ID or Team Access Code.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+
+    const m0 = data.team.members?.[0] || {};
+    state.registeredTeam = { ...data.team, accessCode };
+    state.participant = {
+      fullName: `${data.team.teamName} - ${m0.fullName || ""}`,
+      rollNumber: m0.rollNumber || "",
+      branch: m0.branch || "",
+      year: m0.year || "",
+    };
+    state.answers = Array(state.totalQuestions || 15).fill(null);
+    state.currentIndex = 0;
+    renderQuiz();
+    showView("quiz");
+  } catch {
+    errBox.textContent = "Network error while verifying team credentials. Please try again.";
+    errBox.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "VERIFY & RESUME";
   }
 }
 
@@ -403,16 +504,18 @@ function renderReview() {
   ).textContent = `Team/Investigator: ${state.participant.fullName} (${state.participant.rollNumber}) — ${answeredCount} of ${state.totalQuestions} case files answered.`;
 
   const warningEl = document.getElementById("review-warning");
+  const confirmTextEl = document.getElementById("confirm-final-text");
   if (!allAnswered) {
-    const missing = state.answers
-      .map((a, idx) => (a === null ? idx + 1 : null))
-      .filter(Boolean);
-    warningEl.textContent = `Incomplete Investigation: Question(s) ${missing.join(
-      ", "
-    )} still require a finding before submission.`;
+    warningEl.textContent = `You have answered ${answeredCount} out of ${state.totalQuestions} questions. Unanswered questions will receive zero points.`;
     warningEl.classList.remove("hidden");
+    if (confirmTextEl) {
+      confirmTextEl.textContent = `You have answered ${answeredCount} out of ${state.totalQuestions} questions. Unanswered questions will receive zero points. I confirm I want to submit.`;
+    }
   } else {
     warningEl.classList.add("hidden");
+    if (confirmTextEl) {
+      confirmTextEl.textContent = `I confirm that all ${state.totalQuestions} findings above are final and ready for official evaluation by the Operation Blackout investigation team.`;
+    }
   }
 
   const list = document.getElementById("review-list");
@@ -452,12 +555,11 @@ function renderReview() {
 
   const confirmBox = document.getElementById("confirm-final-checkbox");
   const submitBtn = document.getElementById("btn-submit-final");
-  submitBtn.disabled = !(allAnswered && confirmBox.checked) || state.submitting;
+  submitBtn.disabled = !confirmBox.checked || state.submitting;
 }
 
 async function submitAssessment() {
-  const answeredCount = state.answers.filter((a) => a !== null).length;
-  if (answeredCount !== state.totalQuestions || state.submitting) return;
+  if (state.submitting) return;
 
   state.submitting = true;
   const submitBtn = document.getElementById("btn-submit-final");
@@ -472,6 +574,8 @@ async function submitAssessment() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        registrationId: state.registeredTeam?.registrationId || "",
+        accessCode: state.registeredTeam?.accessCode || "",
         fullName: state.participant.fullName,
         rollNumber: state.participant.rollNumber,
         branch: state.participant.branch,
@@ -488,13 +592,17 @@ async function submitAssessment() {
       );
     }
 
+    const submittedTeamLabel = `${state.participant.fullName} (${state.participant.rollNumber})`;
+    state.registeredTeam = null;
+    state.answers = Array(state.totalQuestions || 15).fill(null);
+    state.currentIndex = 0;
     clearSavedQuizState();
     document.getElementById(
       "success-ref-id"
     ).textContent = `REFERENCE ID: ${data.referenceId}`;
     document.getElementById(
       "success-meta"
-    ).textContent = `Team/Investigator: ${state.participant.fullName} (${state.participant.rollNumber}) | Recorded at ${new Date(
+    ).textContent = `Team/Investigator: ${submittedTeamLabel} | Recorded at ${new Date(
       data.submittedAt
     ).toLocaleString()}`;
     showView("success");
@@ -511,7 +619,11 @@ async function submitAssessment() {
 }
 
 async function init() {
-  loadSavedState();
+  clearSavedQuizState();
+  state.registeredTeam = null;
+  state.view = "landing";
+  state.currentIndex = 0;
+  state.answers = Array(15).fill(null);
 
   try {
     await fetchQuestions();
@@ -537,6 +649,26 @@ async function init() {
       }
     });
 
+  const openResumeBtn = document.getElementById("btn-open-resume");
+  if (openResumeBtn) {
+    openResumeBtn.addEventListener("click", () => {
+      const errBox = document.getElementById("resume-error");
+      if (errBox) {
+        errBox.classList.add("hidden");
+        errBox.textContent = "";
+      }
+      showView("resume");
+    });
+  }
+  const resumeHomeBtn = document.getElementById("btn-resume-home");
+  if (resumeHomeBtn) {
+    resumeHomeBtn.addEventListener("click", () => showView("landing"));
+  }
+  const resumeForm = document.getElementById("resume-form");
+  if (resumeForm) {
+    resumeForm.addEventListener("submit", handleTeamResume);
+  }
+
   document
     .getElementById("btn-back-landing")
     .addEventListener("click", () => showView("landing"));
@@ -547,7 +679,18 @@ async function init() {
 
   document
     .getElementById("reg-team-name")
+    .addEventListener("input", resetAvailabilityStatus);
+  document
+    .getElementById("reg-team-name")
     .addEventListener("blur", checkTeamAvailability);
+
+  [1, 2, 3].forEach((n) => {
+    const rollInput = document.getElementById(`m${n}-roll`);
+    if (rollInput) {
+      rollInput.addEventListener("input", resetAvailabilityStatus);
+      rollInput.addEventListener("blur", checkTeamAvailability);
+    }
+  });
 
   document
     .getElementById("registration-form")
@@ -596,11 +739,8 @@ async function init() {
   document
     .getElementById("confirm-final-checkbox")
     .addEventListener("change", () => {
-      const answeredCount = state.answers.filter((a) => a !== null).length;
       const checked = document.getElementById("confirm-final-checkbox").checked;
-      document.getElementById("btn-submit-final").disabled = !(
-        answeredCount === state.totalQuestions && checked
-      );
+      document.getElementById("btn-submit-final").disabled = !checked || state.submitting;
     });
 
   document
@@ -616,20 +756,7 @@ async function init() {
     showView("review");
   });
 
-  if (state.view === "quiz" && state.registeredTeam) {
-    renderQuiz();
-    showView("quiz");
-  } else if (state.view === "review" && state.registeredTeam) {
-    renderReview();
-    showView("review");
-  } else if (state.view === "teamSuccess" && state.registeredTeam) {
-    renderTeamSuccess(state.registeredTeam);
-    showView("teamSuccess");
-  } else if (state.view === "register") {
-    openTeamRegistrationView();
-  } else {
-    showView("landing");
-  }
+  showView("landing");
 }
 
 init();

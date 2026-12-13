@@ -13,6 +13,12 @@ import {
   saveSubmission,
   updateSubmission,
 } from "./_lib/storage.mjs";
+import {
+  acquireTeamSubmissionLock,
+  markTeamSubmitted,
+  releaseTeamSubmissionLock,
+  verifyTeamAccessCode,
+} from "./_lib/team-storage.mjs";
 import { sendSubmissionEmail } from "./_lib/email.mjs";
 
 const ALLOWED_YEARS = new Set([
@@ -34,7 +40,7 @@ export default async function handler(request) {
   }
 
   const ipHash = hashIp(getClientIp(request));
-  const rate = await checkRateLimit("submit", ipHash, 20, 60_000);
+  const rate = await checkRateLimit("submit", ipHash, 120, 60_000);
   if (!rate.allowed) {
     return jsonResponse(
       {
@@ -67,6 +73,8 @@ export default async function handler(request) {
   const branch = sanitizeText(rawBody.branch, 60);
   const year = sanitizeText(rawBody.year, 24);
   const idempotencyKey = sanitizeText(rawBody.idempotencyKey, 80);
+  const registrationId = sanitizeText(rawBody.registrationId, 40).toUpperCase();
+  const accessCode = sanitizeText(rawBody.accessCode, 40).toUpperCase();
 
   if (fullName.length < 2) {
     return jsonResponse({ error: "Full Name must be at least 2 characters." }, 400);
@@ -80,32 +88,41 @@ export default async function handler(request) {
       400
     );
   }
-  if (branch.length < 2) {
-    return jsonResponse({ error: "Branch is required." }, 400);
-  }
-  if (!ALLOWED_YEARS.has(year)) {
+  if (year && !ALLOWED_YEARS.has(year)) {
     return jsonResponse({ error: "Please select a valid Year of Study." }, 400);
   }
   if (!/^[a-zA-Z0-9_-]{8,80}$/.test(idempotencyKey)) {
     return jsonResponse({ error: "Missing or invalid submission idempotency key." }, 400);
   }
+  if (!/^OB-TEAM-[A-F0-9]{8}$/.test(registrationId)) {
+    return jsonResponse(
+      { error: "Valid team registration is required before submitting this assessment." },
+      403
+    );
+  }
 
-  // Validate exactly 15 legitimate answers (integers 0..3)
-  const answers = rawBody.answers;
-  if (!Array.isArray(answers) || answers.length !== TOTAL_QUESTIONS) {
+  // Validate 15 MCQ selections (integers 0..3 or null when unanswered)
+  const rawAnswers = rawBody.answers;
+  if (!Array.isArray(rawAnswers) || rawAnswers.length !== TOTAL_QUESTIONS) {
     return jsonResponse(
       { error: `Exactly ${TOTAL_QUESTIONS} answers must be provided.` },
       400
     );
   }
+  const answers = [];
   for (let i = 0; i < TOTAL_QUESTIONS; i += 1) {
-    const val = answers[i];
+    const val = rawAnswers[i];
+    if (val === null || val === undefined || val === -1 || val === "") {
+      answers.push(null);
+      continue;
+    }
     if (!Number.isInteger(val) || val < 0 || val > 3) {
       return jsonResponse(
         { error: `Invalid answer selection for Question ${i + 1}.` },
         400
       );
     }
+    answers.push(val);
   }
 
   // Check idempotency key before creating a new record
@@ -125,8 +142,46 @@ export default async function handler(request) {
   const submittedAt = new Date().toISOString();
   const normalizedRoll = normalizeRollNumber(rollNumber);
 
+  // Enforce one assessment submission per registered team & member roll set
+  const subLock = await acquireTeamSubmissionLock({
+    registrationId,
+    referenceId,
+    submittedAt,
+  });
+  if (!subLock.ok) {
+    if (subLock.code === "ALREADY_SUBMITTED") {
+      const retryExisting = await getByIdempotencyKey(idempotencyKey);
+      if (retryExisting) {
+        return jsonResponse({
+          ok: true,
+          duplicate: true,
+          referenceId: retryExisting.referenceId,
+          submittedAt: retryExisting.submittedAt,
+        });
+      }
+    }
+    return jsonResponse(
+      { ok: false, code: subLock.code, error: subLock.error },
+      subLock.status
+    );
+  }
+
+  if (subLock.team.accessCodeHash && !verifyTeamAccessCode(subLock.team, accessCode)) {
+    await releaseTeamSubmissionLock({
+      registrationId,
+      acquiredRollSubKeys: subLock.acquiredRollSubKeys,
+    });
+    return jsonResponse(
+      { error: "Invalid Team Access Code for this registration." },
+      401
+    );
+  }
+
   const record = {
     referenceId,
+    registrationId,
+    teamName: subLock.team.teamName,
+    teamMembers: subLock.team.members,
     submittedAt,
     fullName,
     rollNumber,
@@ -145,7 +200,17 @@ export default async function handler(request) {
   };
 
   // Persist submission BEFORE attempting email delivery so provider downtime never loses data
-  const savedRecord = await saveSubmission(record, idempotencyKey, normalizedRoll);
+  let savedRecord;
+  try {
+    savedRecord = await saveSubmission(record, idempotencyKey, normalizedRoll);
+    await markTeamSubmitted(registrationId, referenceId, submittedAt);
+  } catch (err) {
+    await releaseTeamSubmissionLock({
+      registrationId,
+      acquiredRollSubKeys: subLock.acquiredRollSubKeys,
+    });
+    throw err;
+  }
 
   // Dispatch automated email notification to operationblackoutfarheen@gmail.com
   const emailResult = await sendSubmissionEmail(savedRecord);

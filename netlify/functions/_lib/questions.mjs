@@ -151,17 +151,25 @@ export const PUBLIC_QUESTIONS = Object.freeze(
 export function evaluateAnswers(answers) {
   let correctCount = 0;
   const breakdown = QUESTIONS_WITH_KEY.map((q, index) => {
-    const selectedIndex = answers[index];
-    const isCorrect = selectedIndex === q.correctIndex;
+    const raw = answers[index];
+    const selectedIndex =
+      Number.isInteger(raw) && raw >= 0 && raw <= 3 ? raw : null;
+    const isCorrect = selectedIndex !== null && selectedIndex === q.correctIndex;
     if (isCorrect) correctCount += 1;
     return {
       questionNumber: q.id,
       questionText: q.question,
       selectedIndex,
-      selectedAnswer: q.options[selectedIndex],
+      selectedAnswer:
+        selectedIndex !== null ? q.options[selectedIndex] : "(UNANSWERED)",
       correctIndex: q.correctIndex,
       correctAnswer: q.options[q.correctIndex],
-      status: isCorrect ? "Correct" : "Incorrect",
+      status:
+        selectedIndex === null
+          ? "Unanswered"
+          : isCorrect
+          ? "Correct"
+          : "Incorrect",
       isCorrect,
     };
   });

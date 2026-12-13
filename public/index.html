@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OPERATION BLACKOUT | University Breach Investigation — Cyber Elites Club</title>
-  <meta name="description" content="Operation Blackout: University Breach Investigation organised by the Cyber Elites Club of Nawab Shah Alam Khan College of Engineering and Technology (NSAKCET).">
+  <title>OPERATION BLACKOUT | University Breach Investigation</title>
+  <meta name="description" content="Operation Blackout: University Breach Investigation at Nawab Shah Alam Khan College of Engineering and Technology (NSAKCET).">
   <meta name="theme-color" content="#080808">
   <link rel="icon" type="image/png" href="/assets/nsakcet-emblem.png">
   <link rel="preload" as="image" href="/assets/mask-hero.webp" fetchpriority="high">
@@ -33,7 +33,7 @@
             height="46"
           >
           <div class="brand-text">
-            <span class="brand-club">Cyber Elites Club // NSAKCET</span>
+            <span class="brand-club">UNIVERSITY BREACH INVESTIGATION // NSAKCET</span>
             <span class="brand-inst">Nawab Shah Alam Khan College of Engineering &amp; Technology</span>
           </div>
         </div>
@@ -75,7 +75,7 @@
               </p>
               <p class="briefing-note">
                 Educational Simulation Notice: This breach scenario is entirely fictional and conducted
-                as part of an educational cybersecurity event organised by the Cyber Elites Club, NSAKCET.
+                as part of an educational cybersecurity simulation at NSAKCET.
               </p>
             </div>
 
@@ -94,7 +94,7 @@
               </div>
               <div class="meta-item">
                 <span class="meta-key">Evaluation</span>
-                <span class="meta-val">Cyber Elites</span>
+                <span class="meta-val">NSAKCET</span>
               </div>
             </div>
 
@@ -104,6 +104,9 @@
               </button>
               <button type="button" id="btn-start-investigation" class="btn btn-secondary">
                 INITIATE INVESTIGATION
+              </button>
+              <button type="button" id="btn-open-resume" class="btn btn-ghost">
+                RESUME TEAM
               </button>
             </div>
           </div>
@@ -119,7 +122,7 @@
                 fetchpriority="high"
               >
               <div class="mask-caption">
-                <span>NSAKCET // CYBER ELITES</span>
+                <span>NSAKCET // OPERATION BLACKOUT</span>
                 <span>AUTH: VERIFIED</span>
               </div>
             </div>
@@ -133,9 +136,9 @@
         <h2 id="register-title" class="panel-title">Team Registration</h2>
 
         <div class="alert-banner alert-warning" role="note" id="team-mandatory-notice">
-          <strong>IMPORTANT:</strong> Each team must consist of exactly three members. Only one
-          submission per team is permitted. Once your team has successfully registered, no further
-          submissions will be accepted from the same team. Duplicate team names are strictly prohibited.
+          <strong>IMPORTANT:</strong> Each team consists of three members. Only one submission per
+          team is permitted. Team Name, Team Leader Name, and all three Roll Numbers are required;
+          other fields are optional. Duplicate team names and roll numbers are strictly prohibited.
         </div>
 
         <div id="team-reg-error" class="alert-banner alert-error hidden" role="alert"></div>
@@ -173,24 +176,24 @@
           </datalist>
 
           <div class="member-card">
-            <h3 class="member-heading">Member 1 Details</h3>
+            <h3 class="member-heading">Team Leader (Member 1) Details</h3>
             <div class="form-grid">
               <div class="form-field">
-                <label class="form-label" for="m1-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="m1-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Full Name">
+                <label class="form-label" for="m1-name">Team Leader Name <span class="req-star" aria-hidden="true">*</span></label>
+                <input id="m1-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Team Leader Full Name">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m1-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
+                <label class="form-label" for="m1-roll">Team Leader Roll Number <span class="req-star" aria-hidden="true">*</span></label>
                 <input id="m1-roll" type="text" class="form-input" required minlength="2" maxlength="40" placeholder="e.g. 1610-23-749-001">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m1-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="m1-branch" type="text" class="form-input" list="branch-suggestions" required minlength="2" maxlength="60" placeholder="e.g. CSE, IT, ECE">
+                <label class="form-label" for="m1-branch">Branch <span class="opt-label">(Optional)</span></label>
+                <input id="m1-branch" type="text" class="form-input" list="branch-suggestions" maxlength="60" placeholder="e.g. CSE, IT, ECE (Optional)">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m1-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
-                <select id="m1-year" class="form-select" required>
-                  <option value="">Select Year</option>
+                <label class="form-label" for="m1-year">Year of Study <span class="opt-label">(Optional)</span></label>
+                <select id="m1-year" class="form-select">
+                  <option value="">Select Year (Optional)</option>
                   <option value="1st Year">1st Year</option>
                   <option value="2nd Year">2nd Year</option>
                   <option value="3rd Year">3rd Year</option>
@@ -205,21 +208,21 @@
             <h3 class="member-heading">Member 2 Details</h3>
             <div class="form-grid">
               <div class="form-field">
-                <label class="form-label" for="m2-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="m2-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Full Name">
+                <label class="form-label" for="m2-name">Full Name <span class="opt-label">(Optional)</span></label>
+                <input id="m2-name" type="text" class="form-input" maxlength="100" placeholder="Full Name (Optional)">
               </div>
               <div class="form-field">
                 <label class="form-label" for="m2-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
                 <input id="m2-roll" type="text" class="form-input" required minlength="2" maxlength="40" placeholder="e.g. 1610-23-749-002">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m2-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="m2-branch" type="text" class="form-input" list="branch-suggestions" required minlength="2" maxlength="60" placeholder="e.g. CSE, IT, ECE">
+                <label class="form-label" for="m2-branch">Branch <span class="opt-label">(Optional)</span></label>
+                <input id="m2-branch" type="text" class="form-input" list="branch-suggestions" maxlength="60" placeholder="e.g. CSE, IT, ECE (Optional)">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m2-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
-                <select id="m2-year" class="form-select" required>
-                  <option value="">Select Year</option>
+                <label class="form-label" for="m2-year">Year of Study <span class="opt-label">(Optional)</span></label>
+                <select id="m2-year" class="form-select">
+                  <option value="">Select Year (Optional)</option>
                   <option value="1st Year">1st Year</option>
                   <option value="2nd Year">2nd Year</option>
                   <option value="3rd Year">3rd Year</option>
@@ -234,21 +237,21 @@
             <h3 class="member-heading">Member 3 Details</h3>
             <div class="form-grid">
               <div class="form-field">
-                <label class="form-label" for="m3-name">Full Name <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="m3-name" type="text" class="form-input" required minlength="2" maxlength="100" placeholder="Full Name">
+                <label class="form-label" for="m3-name">Full Name <span class="opt-label">(Optional)</span></label>
+                <input id="m3-name" type="text" class="form-input" maxlength="100" placeholder="Full Name (Optional)">
               </div>
               <div class="form-field">
                 <label class="form-label" for="m3-roll">Roll Number <span class="req-star" aria-hidden="true">*</span></label>
                 <input id="m3-roll" type="text" class="form-input" required minlength="2" maxlength="40" placeholder="e.g. 1610-23-749-003">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m3-branch">Branch <span class="req-star" aria-hidden="true">*</span></label>
-                <input id="m3-branch" type="text" class="form-input" list="branch-suggestions" required minlength="2" maxlength="60" placeholder="e.g. CSE, IT, ECE">
+                <label class="form-label" for="m3-branch">Branch <span class="opt-label">(Optional)</span></label>
+                <input id="m3-branch" type="text" class="form-input" list="branch-suggestions" maxlength="60" placeholder="e.g. CSE, IT, ECE (Optional)">
               </div>
               <div class="form-field">
-                <label class="form-label" for="m3-year">Year of Study <span class="req-star" aria-hidden="true">*</span></label>
-                <select id="m3-year" class="form-select" required>
-                  <option value="">Select Year</option>
+                <label class="form-label" for="m3-year">Year of Study <span class="opt-label">(Optional)</span></label>
+                <select id="m3-year" class="form-select">
+                  <option value="">Select Year (Optional)</option>
                   <option value="1st Year">1st Year</option>
                   <option value="2nd Year">2nd Year</option>
                   <option value="3rd Year">3rd Year</option>
@@ -261,7 +264,7 @@
 
           <div class="privacy-box">
             <strong>Privacy Notice:</strong> Team and member details will be stored securely and shared
-            with authorised Cyber Elites Club event organisers at NSAKCET solely for Operation Blackout
+            with authorised Operation Blackout event organisers at NSAKCET solely for Operation Blackout
             registration and evaluation.
           </div>
 
@@ -280,11 +283,41 @@
           Your team has been successfully registered! Your registration is complete, and no further submissions are required.
         </p>
         <div class="ref-box" id="team-success-reg-id">REGISTRATION ID: OB-TEAM-XXXXXXXX</div>
+        <div class="ref-box" id="team-success-access-code" style="margin-top:10px;">TEAM ACCESS CODE: OB-XXXXXXXXXXXX</div>
+        <p class="briefing-note" style="margin-top:8px;">
+          Save your Registration ID and Team Access Code. You can use them to explicitly resume an unfinished assessment on any authorised device.
+        </p>
         <div id="team-success-summary" class="briefing-card"></div>
         <div class="form-actions">
           <button type="button" id="btn-team-home" class="btn btn-secondary">Back to Briefing</button>
           <button type="button" id="btn-team-to-quiz" class="btn btn-primary">PROCEED TO ASSESSMENT</button>
         </div>
+      </section>
+
+      <!-- 2C. EXPLICIT TEAM RESUME VIEW -->
+      <section id="view-resume" class="dossier-panel hidden" aria-labelledby="resume-title">
+        <p class="panel-eyebrow">MULTI-DEVICE ACCESS // TEAM RECOVERY</p>
+        <h2 id="resume-title" class="panel-title">Resume Unfinished Assessment</h2>
+        <p class="panel-subtitle">
+          Enter your team&apos;s Registration ID and Team Access Code to resume an unfinished assessment. Completed teams cannot restart or resubmit.
+        </p>
+        <div id="resume-error" class="alert-banner alert-error hidden" role="alert"></div>
+        <form id="resume-form" novalidate>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="resume-reg-id">Registration ID <span class="req-star" aria-hidden="true">*</span></label>
+              <input id="resume-reg-id" type="text" class="form-input" required maxlength="40" placeholder="e.g. OB-TEAM-A1B2C3D4" autocomplete="off">
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="resume-access-code">Team Access Code <span class="req-star" aria-hidden="true">*</span></label>
+              <input id="resume-access-code" type="text" class="form-input" required maxlength="40" placeholder="e.g. OB-1A2B3C4D5E6F" autocomplete="off">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:20px;">
+            <button type="button" id="btn-resume-home" class="btn btn-ghost">Back to Briefing</button>
+            <button type="submit" id="btn-resume-submit" class="btn btn-primary">VERIFY &amp; RESUME</button>
+          </div>
+        </form>
       </section>
 
       <!-- 3. ASSESSMENT VIEW -->
@@ -343,9 +376,9 @@
 
         <label class="confirm-check">
           <input type="checkbox" id="confirm-final-checkbox">
-          <span>
+          <span id="confirm-final-text">
             I confirm that all 15 findings above are final and ready for official evaluation by the
-            Cyber Elites Club investigation team.
+            Operation Blackout investigation team.
           </span>
         </label>
 
@@ -363,7 +396,7 @@
         <h2 id="success-title" class="panel-title">INVESTIGATION COMPLETE</h2>
         <p class="panel-subtitle">
           Your findings have been successfully recorded. Your assessment has been submitted to the
-          Cyber Elites investigation team for evaluation.
+          Operation Blackout investigation team for evaluation.
         </p>
 
         <div class="ref-box" id="success-ref-id">REFERENCE ID: OB-XXXXXXXX</div>
@@ -390,7 +423,7 @@
     </main>
 
     <footer class="site-footer">
-      OPERATION BLACKOUT // CYBER ELITES CLUB &bull; NSAKCET &bull; EDUCATIONAL CYBERSECURITY SIMULATION
+      OPERATION BLACKOUT // UNIVERSITY BREACH INVESTIGATION &bull; NSAKCET &bull; EDUCATIONAL CYBERSECURITY SIMULATION
     </footer>
   </div>
 

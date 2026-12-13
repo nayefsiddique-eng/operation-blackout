@@ -53,7 +53,7 @@ async function getBlobStore(name) {
   if (process.env.LOCAL_FILE_STORE === "true") {
     return createLocalStore(name);
   }
-  return getStore(name);
+  return getStore({ name, consistency: "strong" });
 }
 
 export async function checkRateLimit(bucket, ipHash, maxRequests, windowMs) {

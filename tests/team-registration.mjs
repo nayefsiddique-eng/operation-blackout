@@ -58,7 +58,7 @@ async function run() {
   assert.equal(r2.status, 409);
   assert.equal(
     r2.data.error,
-    "This team name has already been registered. Duplicate team names are not permitted."
+    "This team is already registered."
   );
 
   // 3. Same team name with different capitalization -> REJECTED
@@ -84,7 +84,7 @@ async function run() {
   assert.equal(r5.status, 409);
   assert.equal(
     r5.data.error,
-    "This team has already been registered. Only one submission per team is permitted."
+    "One or more team members are already registered for today's assessment."
   );
   const availCheck = await teamAvailabilityHandler(
     new Request(`http://localhost/api/team-availability?teamName=${encodeURIComponent(unreservedName)}`)

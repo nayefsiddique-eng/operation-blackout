@@ -84,7 +84,7 @@ export default async function handler(request) {
         totalTeams,
         totalParticipants,
       },
-      teams,
+      teams: teams.map(({ accessCodeHash, ...safeTeam }) => safeTeam),
     });
   }
 

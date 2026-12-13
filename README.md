@@ -1,6 +1,6 @@
 # OPERATION BLACKOUT — University Breach Investigation
 
-Official web application for **Operation Blackout**, organised by the **Cyber Elites Club** of **Nawab Shah Alam Khan College of Engineering and Technology (NSAKCET)**.
+Official web application for **Operation Blackout: University Breach Investigation** at **Nawab Shah Alam Khan College of Engineering and Technology (NSAKCET)**.
 
 ## Live Production URLs
 - **Participant Portal:** `https://operation-blackout-176.netlify.app`

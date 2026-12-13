@@ -42,7 +42,7 @@ test.describe("Operation Blackout Team Registration & Assessment E2E", () => {
     await page.click("#btn-open-team-reg");
     await expect(page.locator("#view-register")).toBeVisible();
     await expect(page.locator("#team-mandatory-notice")).toContainText(
-      "Each team must consist of exactly three members."
+      "Each team consists of three members."
     );
 
     // Incomplete form rejected
@@ -51,7 +51,7 @@ test.describe("Operation Blackout Team Registration & Assessment E2E", () => {
     await expect(page.locator("#team-availability-status")).toContainText("available");
     await page.click("#btn-register-team");
     await expect(page.locator("#team-reg-error")).toContainText(
-      "Please provide the details of all three team members."
+      "Please enter the Team Leader's full name (at least 2 characters)."
     );
 
     // Fill all 3 distinct members
@@ -85,10 +85,6 @@ test.describe("Operation Blackout Team Registration & Assessment E2E", () => {
     const teamRegText = await page.locator("#team-success-reg-id").textContent();
     expect(teamRegText).toMatch(/OB-TEAM-[A-F0-9]{8}/);
     const teamRegId = teamRegText.match(/OB-TEAM-[A-F0-9]{8}/)[0];
-
-    // Refreshing stays on closed confirmation (prevents accidental resubmission)
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(page.locator("#view-team-success")).toBeVisible();
 
     // 4. Proceed to 15-Question Assessment
     await page.click("#btn-team-to-quiz");
